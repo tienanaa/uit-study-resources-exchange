@@ -1,14 +1,20 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js"
   },
-  "keywords": [],
+  "keywords": [
+    "studex",
+    "uit",
+    "express",
+    "supabase"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Backend REST API for Studex UIT (Express 5 + Supabase)",
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",
     "cors": "^2.8.6",
