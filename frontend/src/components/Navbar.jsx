@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 
@@ -42,10 +42,29 @@ export default function Navbar() {
   const [showNotif, setShowNotif] = useState(false);
   const [notifTab, setNotifTab] = useState('all');
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const notifRef = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isLanding = pathname === '/';
   const { user, isLoggedIn } = useAuth();
+
+  useEffect(() => {
+    if (!showNotif) return undefined;
+    function handleOutsideClick(event) {
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setShowNotif(false);
+      }
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setShowNotif(false);
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showNotif]);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const visibleNotifs =
@@ -115,7 +134,7 @@ export default function Navbar() {
         )}
 
         <div className="nav-actions">
-          <div className="notif-wrapper">
+          <div className="notif-wrapper" ref={notifRef}>
             <button
               type="button"
               className="icon-btn"

@@ -10,6 +10,7 @@ export const SAMPLE_LISTINGS = [
     listing_type: 'SELL',
     price: 22000,
     status: 'AVAILABLE',
+    cover_image: '/images/book-ktct.png',
     condition_attributes: {
       newness: 'Mới 90-99%',
       notes: 'Ít đánh dấu',
@@ -26,6 +27,7 @@ export const SAMPLE_LISTINGS = [
     listing_type: 'COMBO',
     price: 45000,
     status: 'AVAILABLE',
+    cover_image: '/images/book-ktct.png',
     condition_attributes: {
       newness: 'Mới 90-99%',
       notes: 'Ít đánh dấu',
@@ -44,6 +46,7 @@ export const SAMPLE_LISTINGS = [
     price: 35000,
     desired_exchange_course: 'SS007',
     status: 'AVAILABLE',
+    cover_image: '/images/book-ktct.png',
     condition_attributes: {
       newness: 'Mới 90-99%',
       notes: 'Ít đánh dấu',
@@ -59,6 +62,7 @@ export const SAMPLE_LISTINGS = [
     listing_type: 'FREE',
     price: 0,
     status: 'AVAILABLE',
+    cover_image: '/images/book-pldc.png',
     condition_attributes: {
       newness: 'Mới 90-99%',
       notes: 'Ít đánh dấu',
@@ -74,6 +78,7 @@ export const SAMPLE_LISTINGS = [
     listing_type: 'COMBO',
     price: 280000,
     status: 'AVAILABLE',
+    cover_image: '/images/book-jp.png',
     condition_attributes: {
       newness: 'Mới 90-99%',
       notes: 'Ít đánh dấu',
@@ -89,6 +94,7 @@ export const SAMPLE_LISTINGS = [
     listing_type: 'SELL',
     price: 30000,
     status: 'RESERVED',
+    cover_image: '/images/book-pldc.png',
     condition_attributes: {
       newness: 'Mới 100%',
       notes: 'Không ghi chú',

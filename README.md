@@ -95,9 +95,4 @@ npm run dev
 ```
 Frontend mặc định chạy tại `http://localhost:5173`. *(Nếu chưa cấu hình Supabase, giao diện vẫn tự hiển thị dữ liệu mẫu cục bộ để kiểm thử UI).*
 
----
-
-## 6. Tài liệu liên quan
-- **PRD / BA Spec:** [docs/studex_uit_ba_prd.md](docs/studex_uit_ba_prd.md)
-- **Kiến trúc hệ thống (ERD & API):** [docs/studex_uit_system_architecture.md](docs/studex_uit_system_architecture.md)
 

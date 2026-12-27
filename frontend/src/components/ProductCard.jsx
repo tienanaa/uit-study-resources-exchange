@@ -30,7 +30,15 @@ export default function ProductCard({ item, showManageActions = false }) {
   return (
     <article className="product-card">
       <Link to={`/products/${item.id}`} className="product-thumb">
-        <span className="product-thumb-label">{item.course_code || 'Studex UIT'}</span>
+        {item.cover_image ? (
+          <img
+            src={item.cover_image}
+            alt={item.title}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        ) : (
+          <span className="product-thumb-label">{item.course_code || 'Studex UIT'}</span>
+        )}
         {showManageActions && (
           <span className={`badge badge-pill thumb-badge-tl ${statusBadge.className}`}>
             {statusBadge.text}

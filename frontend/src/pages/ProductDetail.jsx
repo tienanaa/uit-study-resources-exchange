@@ -90,7 +90,7 @@ export default function ProductDetail() {
       <div className="card detail-top-grid">
         <div>
           <img
-            src="/images/book-ktct.png"
+            src={item.cover_image || '/images/book-ktct.png'}
             alt={item.title}
             className="detail-main-img"
           />

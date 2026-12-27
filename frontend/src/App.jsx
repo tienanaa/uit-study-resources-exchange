@@ -59,6 +59,7 @@ function AppLayout() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/guide" element={<Guide />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         )}

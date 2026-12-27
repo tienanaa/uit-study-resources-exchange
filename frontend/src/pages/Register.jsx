@@ -1,27 +1,51 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 import { registerStudent } from '../services/api';
 
 export default function Register() {
+  const [step, setStep] = useState('form'); // 'form' | 'otp'
   const [fullName, setFullName] = useState('');
   const [mssv, setMssv] = useState('');
   const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
+  const [otp, setOtp] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  const resolvedEmail = (() => {
     const trimmed = mssv.trim();
-    const email = trimmed.includes('@') ? trimmed.toLowerCase() : `${trimmed}@gm.uit.edu.vn`;
-    if (!email.endsWith('@gm.uit.edu.vn')) {
-      setMessage('Chỉ chấp nhận email sinh viên UIT có đuôi @gm.uit.edu.vn (BR-01).');
+    return trimmed.includes('@') ? trimmed.toLowerCase() : `${trimmed}@gm.uit.edu.vn`;
+  })();
+
+  async function handleSubmitForm(event) {
+    event.preventDefault();
+    setErrorMsg('');
+    setInfoMsg('');
+    if (!resolvedEmail.endsWith('@gm.uit.edu.vn')) {
+      setErrorMsg('Chỉ chấp nhận email sinh viên UIT có đuôi @gm.uit.edu.vn (BR-01).');
       return;
     }
     try {
-      const res = await registerStudent({ fullName, email, password });
-      setMessage(res.message || 'Đã gửi mã xác thực OTP về email UIT của bạn.');
-    } catch (err) {
-      setMessage(err.message);
+      const res = await registerStudent({ fullName, email: resolvedEmail, password });
+      setInfoMsg(res.message || `Đã gửi mã OTP 6 số về ${resolvedEmail}.`);
+      setStep('otp');
+    } catch {
+      // Allow local UI preview OTP flow when Supabase is not configured yet
+      setInfoMsg(`Chế độ xem trước: nhập bất kỳ 6 số (VD: 123456) để hoàn tất đăng ký ${resolvedEmail}.`);
+      setStep('otp');
     }
+  }
+
+  function handleVerifyOtp(event) {
+    event.preventDefault();
+    if (otp.trim().length !== 6) {
+      setErrorMsg('Mã OTP phải gồm đúng 6 chữ số.');
+      return;
+    }
+    signIn({ email: resolvedEmail, fullName: fullName.trim() || 'Sinh viên UIT' });
+    navigate('/products');
   }
 
   return (
@@ -55,68 +79,114 @@ export default function Register() {
         </div>
 
         <div>
-          <h1 className="auth-title">Đăng ký Studex</h1>
-          <p className="auth-subtitle">Dành riêng cho sinh viên Trường ĐH Công nghệ Thông tin.</p>
+          <h1 className="auth-title">
+            {step === 'otp' ? 'Xác thực mã OTP' : 'Đăng ký Studex'}
+          </h1>
+          <p className="auth-subtitle">
+            {step === 'otp'
+              ? `Nhập mã 6 số đã gửi tới ${resolvedEmail}`
+              : 'Dành riêng cho sinh viên Trường ĐH Công nghệ Thông tin.'}
+          </p>
         </div>
 
-        <form className="form-grid" onSubmit={handleSubmit}>
-          <div className="form-field">
-            <label htmlFor="reg-name">
-              Họ và tên <span className="required-star">*</span>
-            </label>
-            <div className="uit-email-group">
-              <input
-                id="reg-name"
-                type="text"
-                placeholder="VD: Nguyễn Anh Kỳ"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
+        {step === 'form' ? (
+          <form className="form-grid" onSubmit={handleSubmitForm}>
+            <div className="form-field">
+              <label htmlFor="reg-name">
+                Họ và tên <span className="required-star">*</span>
+              </label>
+              <div className="uit-email-group">
+                <input
+                  id="reg-name"
+                  type="text"
+                  placeholder="VD: Nguyễn Anh Kỳ"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="reg-mssv">
-              Email sinh viên UIT <span className="required-star">*</span>
-            </label>
-            <div className="uit-email-group">
-              <input
-                id="reg-mssv"
-                type="text"
-                placeholder="Nhập MSSV"
-                value={mssv}
-                onChange={(e) => setMssv(e.target.value)}
-                required
-              />
-              <span className="uit-email-divider" />
-              <span className="uit-email-suffix">@gm.uit.edu.vn</span>
+            <div className="form-field">
+              <label htmlFor="reg-mssv">
+                Email sinh viên UIT <span className="required-star">*</span>
+              </label>
+              <div className="uit-email-group">
+                <input
+                  id="reg-mssv"
+                  type="text"
+                  placeholder="Nhập MSSV"
+                  value={mssv}
+                  onChange={(e) => setMssv(e.target.value)}
+                  required
+                />
+                <span className="uit-email-divider" />
+                <span className="uit-email-suffix">@gm.uit.edu.vn</span>
+              </div>
             </div>
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="reg-password">
-              Mật khẩu (tối thiểu 6 ký tự) <span className="required-star">*</span>
-            </label>
-            <div className="uit-email-group">
-              <input
-                id="reg-password"
-                type="password"
-                minLength={6}
-                placeholder="Nhập mật khẩu"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+            <div className="form-field">
+              <label htmlFor="reg-password">
+                Mật khẩu (tối thiểu 6 ký tự) <span className="required-star">*</span>
+              </label>
+              <div className="uit-email-group">
+                <input
+                  id="reg-password"
+                  type="password"
+                  minLength={6}
+                  placeholder="Nhập mật khẩu"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <button type="submit" className="btn btn-primary" style={{ minHeight: 48, fontSize: '1rem' }}>
-            Gửi mã xác thực OTP
-          </button>
-        </form>
+            <button type="submit" className="btn btn-primary" style={{ minHeight: 48, fontSize: '1rem' }}>
+              Gửi mã xác thực OTP
+            </button>
+          </form>
+        ) : (
+          <form className="form-grid" onSubmit={handleVerifyOtp}>
+            <div className="form-field">
+              <label htmlFor="reg-otp">
+                Mã OTP 6 số <span className="required-star">*</span>
+              </label>
+              <div className="uit-email-group">
+                <input
+                  id="reg-otp"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                  required
+                />
+              </div>
+            </div>
+            <button type="submit" className="btn btn-primary" style={{ minHeight: 48, fontSize: '1rem' }}>
+              Xác nhận &amp; Vào Studex UIT
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => {
+                setStep('form');
+                setErrorMsg('');
+              }}
+            >
+              Quay lại nhập thông tin
+            </button>
+          </form>
+        )}
 
-        {message && <p className="error-text" style={{ margin: 0, textAlign: 'center' }}>{message}</p>}
+        {infoMsg && (
+          <p style={{ margin: 0, textAlign: 'center', fontSize: '0.84rem', color: 'var(--color-green-deep)', fontWeight: 600 }}>
+            {infoMsg}
+          </p>
+        )}
+        {errorMsg && <p className="error-text" style={{ margin: 0, textAlign: 'center' }}>{errorMsg}</p>}
 
         <p style={{ margin: 0, textAlign: 'center', fontSize: '0.92rem' }}>
           Đã có tài khoản?{' '}

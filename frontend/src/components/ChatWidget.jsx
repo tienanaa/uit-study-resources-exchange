@@ -107,6 +107,10 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
   const [reviewComment, setReviewComment] = useState('');
 
   const timersRef = useRef([]);
+  const messagesEndRef = useRef(null);
+
+  const active = conversations.find((c) => c.id === activeId) || conversations[0];
+  const badge = TX_BADGE[active.txStatus] || TX_BADGE.NEW;
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -114,6 +118,12 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
       timers.forEach((id) => clearTimeout(id));
     };
   }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [isLoggedIn, active.id, active.messages.length]);
 
   function scheduleReply(delayMs, fn) {
     const id = setTimeout(() => {
@@ -146,9 +156,6 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
     if (searchConv && !c.partner.toLowerCase().includes(searchConv.trim().toLowerCase())) return false;
     return true;
   });
-
-  const active = conversations.find((c) => c.id === activeId) || conversations[0];
-  const badge = TX_BADGE[active.txStatus] || TX_BADGE.NEW;
 
   function updateConv(id, updater) {
     setConversations((prev) => prev.map((c) => (c.id === id ? updater(c) : c)));
@@ -692,6 +699,7 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
                 {msg.text}
               </div>
             ))}
+            <div ref={messagesEndRef} />
           </div>
 
           <form className="chat-composer" onSubmit={handleSend}>
@@ -711,17 +719,17 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
             </button>
           </form>
 
-          {/* Cancel Reason Modal (Figma 1165:3023) */}
+          {/* Cancel Reason Full-Screen Center Overlay (Figma 1165:3023) */}
           {showCancelModal && (
-            <div className="chat-modal-backdrop">
-              <div className="chat-modal-card">
+            <div className="chat-modal-backdrop" onClick={() => setShowCancelModal(false)}>
+              <div className="chat-modal-card" onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>Lý do hủy giao dịch</strong>
+                  <strong style={{ fontSize: '1.08rem' }}>Lý do hủy giao dịch</strong>
                   <button type="button" className="chat-win-btn" onClick={() => setShowCancelModal(false)}>
                     ✕
                   </button>
                 </div>
-                <div className="form-grid" style={{ gap: '0.5rem' }}>
+                <div className="form-grid" style={{ gap: '0.6rem' }}>
                   {CANCEL_REASONS.map((reason) => (
                     <label key={reason} className="checkbox-item">
                       <input
@@ -735,13 +743,13 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
                   ))}
                 </div>
                 <textarea
-                  rows={2}
+                  rows={3}
                   className="textarea"
                   placeholder="Ghi chú thêm (không bắt buộc)"
                   value={cancelNote}
                   onChange={(e) => setCancelNote(e.target.value)}
                 />
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '0.65rem' }}>
                   <button
                     type="button"
                     className="btn btn-outline"
@@ -763,22 +771,26 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
             </div>
           )}
 
-          {/* Review Modal (Figma 1422:3520) */}
+          {/* Review Full-Screen Center Overlay (Figma 1422:3520) */}
           {showReviewModal && (
-            <div className="chat-modal-backdrop">
-              <div className="chat-modal-card" style={{ textAlign: 'center' }}>
+            <div className="chat-modal-backdrop" onClick={() => setShowReviewModal(false)}>
+              <div
+                className="chat-modal-card chat-review-modal"
+                style={{ textAlign: 'center' }}
+                onClick={(e) => e.stopPropagation()}
+              >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>Chấm điểm cho người bán</strong>
+                  <strong style={{ fontSize: '1.1rem' }}>Chấm điểm cho người bán</strong>
                   <button type="button" className="chat-win-btn" onClick={() => setShowReviewModal(false)}>
                     ✕
                   </button>
                 </div>
-                <div style={{ display: 'grid', justifyItems: 'center', gap: '0.25rem' }}>
-                  <span className="avatar-circle" style={{ width: 46, height: 46 }}>
+                <div style={{ display: 'grid', justifyItems: 'center', gap: '0.35rem' }}>
+                  <span className="avatar-circle" style={{ width: 64, height: 64, fontSize: '1.25rem' }}>
                     {active.initials}
                   </span>
-                  <strong>{active.partner}</strong>
-                  <div style={{ display: 'flex', gap: '0.25rem', fontSize: '1.35rem' }}>
+                  <strong style={{ fontSize: '1.05rem' }}>{active.partner}</strong>
+                  <div style={{ display: 'flex', gap: '0.35rem' }}>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -789,7 +801,7 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
                           border: 'none',
                           cursor: 'pointer',
                           color: star <= rating ? '#0ea5e9' : '#cbd5e1',
-                          fontSize: '1.35rem',
+                          fontSize: '1.85rem',
                           padding: '0 2px',
                         }}
                       >
@@ -797,7 +809,10 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
                       </button>
                     ))}
                   </div>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{STAR_LABELS[rating]}</span>
+                  <span style={{ fontSize: '0.92rem', fontWeight: 700 }}>{STAR_LABELS[rating]}</span>
+                  <span className="muted" style={{ fontSize: '0.84rem' }}>
+                    Hãy gửi lời khen đến người bán!
+                  </span>
                 </div>
 
                 <div className="option-pills" style={{ justifyContent: 'center' }}>
@@ -806,6 +821,7 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
                       key={tag}
                       type="button"
                       className={`chip-btn${selectedTags.includes(tag) ? ' active' : ''}`}
+                      style={{ padding: '0.4rem 0.75rem', fontSize: '0.84rem' }}
                       onClick={() => toggleReviewTag(tag)}
                     >
                       {tag}
@@ -814,14 +830,14 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
                 </div>
 
                 <textarea
-                  rows={2}
+                  rows={3}
                   className="textarea"
                   placeholder="Hãy chia sẻ nhận xét tại đây."
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
                 />
 
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '0.65rem' }}>
                   <button
                     type="button"
                     className="btn btn-outline"
