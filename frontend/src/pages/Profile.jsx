@@ -3,7 +3,20 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 
 const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+const HOURS = [
+  '07:00',
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+];
 
 // Private class slots (BR-11: strictly hidden in public viewer mode)
 const PRIVATE_CLASSES = {
@@ -137,20 +150,61 @@ export default function Profile() {
   const [major, setMajor] = useState('Truyền thông Đa phương tiện');
   const [savedNotice, setSavedNotice] = useState('');
 
-  // Interactive free slots (BR-11)
+  // Interactive drag-select free slots (Figma 1458:3307 + BR-11)
   const [freeSlots, setFreeSlots] = useState(['0-11:00', '0-12:00', '4-17:00']);
+  const [dragState, setDragState] = useState(null); // { mode: 'add'|'remove', startDay, startHour, curDay, curHour }
+  const [scheduleSaved, setScheduleSaved] = useState(true);
   const [selectedLocations, setSelectedLocations] = useState(['Cổng UIT (ĐHQG-HCM)', 'Thư viện']);
 
   // Orders filter state
   const [orderRole, setOrderRole] = useState('ALL');
   const [orderStatus, setOrderStatus] = useState('ALL');
 
-  function toggleFreeSlot(slotKey) {
-    if (previewPublic || PRIVATE_CLASSES[slotKey]) return;
-    setFreeSlots((prev) =>
-      prev.includes(slotKey) ? prev.filter((k) => k !== slotKey) : [...prev, slotKey]
-    );
+  function getDraggedKeys(state) {
+    if (!state) return new Set();
+    const minDay = Math.min(state.startDay, state.curDay);
+    const maxDay = Math.max(state.startDay, state.curDay);
+    const minHour = Math.min(state.startHour, state.curHour);
+    const maxHour = Math.max(state.startHour, state.curHour);
+    const keys = new Set();
+    for (let d = minDay; d <= maxDay; d += 1) {
+      for (let h = minHour; h <= maxHour; h += 1) {
+        const key = `${d}-${HOURS[h]}`;
+        if (!PRIVATE_CLASSES[key]) keys.add(key);
+      }
+    }
+    return keys;
   }
+
+  function handleSlotMouseDown(dIdx, hIdx) {
+    if (previewPublic) return;
+    const key = `${dIdx}-${HOURS[hIdx]}`;
+    if (PRIVATE_CLASSES[key]) return;
+    const mode = freeSlots.includes(key) ? 'remove' : 'add';
+    setDragState({ mode, startDay: dIdx, startHour: hIdx, curDay: dIdx, curHour: hIdx });
+  }
+
+  function handleSlotMouseEnter(dIdx, hIdx) {
+    if (!dragState) return;
+    setDragState((prev) => (prev ? { ...prev, curDay: dIdx, curHour: hIdx } : null));
+  }
+
+  function finishDrag() {
+    if (!dragState) return;
+    const affected = getDraggedKeys(dragState);
+    setFreeSlots((prev) => {
+      const next = new Set(prev);
+      affected.forEach((k) => {
+        if (dragState.mode === 'add') next.add(k);
+        else next.delete(k);
+      });
+      return Array.from(next);
+    });
+    setScheduleSaved(false);
+    setDragState(null);
+  }
+
+  const dragPreviewKeys = getDraggedKeys(dragState);
 
   function toggleLocation(loc) {
     setSelectedLocations((prev) =>
@@ -342,15 +396,26 @@ export default function Profile() {
                 <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Thời gian có thể giao nhận sách</h2>
                 <p className="muted" style={{ margin: '0.2rem 0 0', fontSize: '0.82rem' }}>
                   {previewPublic
-                    ? 'Chế độ người xem (BR-11): Lịch học cá nhân màu xám đã được ẩn hoàn toàn, chỉ hiện các ô xanh rảnh.'
-                    : 'Bấm vào các ô trống để chọn/bỏ khung giờ rảnh (màu xanh). Ô xám là lịch học cá nhân chỉ bạn thấy.'}
+                    ? 'Chế độ người xem (BR-11): Lịch học cá nhân màu xám đã được ẩn hoàn toàn, chỉ hiện các vùng xanh rảnh.'
+                    : 'Nhấn giữ chuột và kéo theo vùng trên các ô trống để chọn hoặc bỏ khung giờ rảnh (màu xanh). Ô xám là lịch học cá nhân chỉ bạn thấy.'}
                 </p>
               </div>
-              <span className="badge badge-blue">Học kỳ 1 · 2026–2027</span>
+              <div className="badge-row">
+                <span className={`badge ${scheduleSaved ? 'badge-green' : 'badge-orange'}`}>
+                  {scheduleSaved
+                    ? `Đã lưu (${freeSlots.length} khung giờ)`
+                    : `Đã chọn ${freeSlots.length} khung giờ · Chưa lưu`}
+                </span>
+                <span className="badge badge-blue">Học kỳ 1 · 2026–2027</span>
+              </div>
             </div>
 
-            <div className="schedule-grid-wrap">
-              <table className="schedule-grid">
+            <div
+              className="schedule-grid-wrap"
+              onMouseUp={finishDrag}
+              onMouseLeave={finishDrag}
+            >
+              <table className="schedule-grid schedule-draggable">
                 <thead>
                   <tr>
                     <th>Giờ</th>
@@ -360,13 +425,14 @@ export default function Profile() {
                   </tr>
                 </thead>
                 <tbody>
-                  {HOURS.map((hour) => (
+                  {HOURS.map((hour, hIdx) => (
                     <tr key={hour}>
                       <td style={{ fontWeight: 600, background: '#f8fafc' }}>{hour}</td>
                       {DAYS.map((day, dIdx) => {
                         const key = `${dIdx}-${hour}`;
                         const privateClass = PRIVATE_CLASSES[key];
                         const isFree = freeSlots.includes(key);
+                        const inDrag = dragPreviewKeys.has(key);
 
                         if (privateClass && !previewPublic) {
                           return (
@@ -375,14 +441,33 @@ export default function Profile() {
                             </td>
                           );
                         }
+
+                        let cellClass = 'slot-cell';
+                        if (inDrag) {
+                          cellClass += dragState?.mode === 'add' ? ' slot-drag-add' : ' slot-drag-remove';
+                        } else if (isFree) {
+                          cellClass += ' slot-free';
+                        }
+
+                        const showFreeLabel =
+                          (isFree && !(inDrag && dragState?.mode === 'remove')) ||
+                          (inDrag && dragState?.mode === 'add');
+
                         return (
                           <td
                             key={key}
-                            className={`slot-cell${isFree ? ' slot-free' : ''}`}
-                            onClick={() => toggleFreeSlot(key)}
-                            title={isFree ? 'Khung giờ rảnh công khai' : 'Bấm để chọn khung rảnh'}
+                            className={cellClass}
+                            onMouseDown={() => handleSlotMouseDown(dIdx, hIdx)}
+                            onMouseEnter={() => handleSlotMouseEnter(dIdx, hIdx)}
+                            title={
+                              previewPublic
+                                ? isFree
+                                  ? 'Khung giờ rảnh có thể hẹn gặp'
+                                  : ''
+                                : 'Nhấn giữ và kéo qua nhiều ô để chọn/bỏ vùng rảnh'
+                            }
                           >
-                            {isFree ? 'Rảnh' : ''}
+                            {showFreeLabel ? 'Rảnh' : ''}
                           </td>
                         );
                       })}
@@ -394,15 +479,26 @@ export default function Profile() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
               <span className="muted" style={{ fontSize: '0.8rem' }}>
-                Xanh: có thể giao nhận ({freeSlots.length} khung) · Xám: có lịch học (ẩn với người mua) · Trắng: chưa chọn
+                Xanh: có thể giao nhận · Xám: có lịch học (ẩn với người mua) · Trắng: kéo chuột để chọn vùng
               </span>
-              <button
-                type="button"
-                className="btn btn-outline-blue"
-                onClick={() => setPreviewPublic((prev) => !prev)}
-              >
-                {previewPublic ? 'Quay lại chỉnh sửa' : 'Xem trước người mua thấy'}
-              </button>
+              <div className="badge-row">
+                <button
+                  type="button"
+                  className="btn btn-outline-blue"
+                  onClick={() => setPreviewPublic((prev) => !prev)}
+                >
+                  {previewPublic ? 'Quay lại chỉnh sửa' : 'Xem trước người mua thấy'}
+                </button>
+                {!previewPublic && (
+                  <button
+                    type="button"
+                    className="btn btn-blue"
+                    onClick={() => setScheduleSaved(true)}
+                  >
+                    Lưu thay đổi
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

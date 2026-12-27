@@ -1,16 +1,72 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+
+const INITIAL_NOTIFICATIONS = [
+  {
+    id: 'n1',
+    title: 'Minh Anh đã xác nhận lịch hẹn gặp',
+    desc: 'Giáo trình Kinh tế chính trị Mác–Lênin · Thứ 4, 11:30 tại Cổng A',
+    time: '5 phút trước',
+    unread: true,
+    to: '/profile',
+  },
+  {
+    id: 'n2',
+    title: 'Có 2 bài đăng mới khớp nhu cầu IT003',
+    desc: 'Độ phù hợp 92% · Trong khoảng ngân sách 20.000 – 50.000 đ',
+    time: '32 phút trước',
+    unread: true,
+    to: '/my-products?tab=demands',
+  },
+  {
+    id: 'n3',
+    title: 'Quang Huy vừa đặt câu hỏi dưới bài đăng',
+    desc: '"Sách có ghi chú hoặc làm bài bên trong không bạn?"',
+    time: '1 giờ trước',
+    unread: true,
+    to: '/products/demo-1',
+  },
+  {
+    id: 'n4',
+    title: 'Giao dịch Combo sách tiếng Nhật đã hoàn tất',
+    desc: 'Đừng quên đánh giá người bán trong vòng 7 ngày nhé.',
+    time: 'Hôm qua',
+    unread: false,
+    to: '/profile',
+  },
+];
 
 export default function Navbar() {
   const [keyword, setKeyword] = useState('');
+  const [showNotif, setShowNotif] = useState(false);
+  const [notifTab, setNotifTab] = useState('all');
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isLanding = pathname === '/';
   const { user, isLoggedIn } = useAuth();
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
+  const visibleNotifs =
+    notifTab === 'unread' ? notifications.filter((n) => n.unread) : notifications;
 
   function handleSearch(event) {
     event.preventDefault();
     const q = keyword.trim();
     navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
+  }
+
+  function markAllRead() {
+    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  }
+
+  function openNotifItem(item) {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
+    );
+    setShowNotif(false);
+    navigate(item.to);
   }
 
   return (
@@ -23,44 +79,140 @@ export default function Navbar() {
           <span>Studex UIT</span>
         </Link>
 
-        <nav className="nav-links" aria-label="Điều hướng chính">
-          <NavLink
-            to="/products"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            Trang chủ
-          </NavLink>
-          <NavLink
-            to="/my-products"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          >
-            Quầy của tôi
-          </NavLink>
-        </nav>
+        {!isLanding && (
+          <>
+            <nav className="nav-links" aria-label="Điều hướng chính">
+              <NavLink
+                to="/products"
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              >
+                Trang chủ
+              </NavLink>
+              <NavLink
+                to="/my-products"
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              >
+                Quầy của tôi
+              </NavLink>
+            </nav>
 
-        <form className="nav-search" onSubmit={handleSearch} role="search">
-          <span className="nav-search-icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.35-4.35" />
-            </svg>
-          </span>
-          <input
-            type="search"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Tìm kiếm tài liệu, đồ dùng"
-            aria-label="Tìm kiếm tài liệu, đồ dùng"
-          />
-        </form>
+            <form className="nav-search" onSubmit={handleSearch} role="search">
+              <span className="nav-search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                </svg>
+              </span>
+              <input
+                type="search"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="Tìm kiếm tài liệu, đồ dùng"
+                aria-label="Tìm kiếm tài liệu, đồ dùng"
+              />
+            </form>
+          </>
+        )}
 
         <div className="nav-actions">
-          <Link to="/messages" className="icon-btn" title="Thông báo & Tin nhắn" aria-label="Thông báo">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-          </Link>
+          <div className="notif-wrapper">
+            <button
+              type="button"
+              className="icon-btn"
+              title="Thông báo"
+              aria-label="Thông báo"
+              aria-expanded={showNotif}
+              onClick={() => setShowNotif((prev) => !prev)}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {isLoggedIn && unreadCount > 0 && <span className="notif-badge">{unreadCount}</span>}
+            </button>
+
+            {showNotif && (
+              <div className="notif-panel" role="dialog" aria-label="Danh sách thông báo">
+                <div className="notif-panel-head">
+                  <strong>Thông báo</strong>
+                  {isLoggedIn && unreadCount > 0 && (
+                    <button type="button" className="notif-link-btn" onClick={markAllRead}>
+                      Đánh dấu đã đọc
+                    </button>
+                  )}
+                </div>
+
+                {!isLoggedIn ? (
+                  <div style={{ padding: '1rem', display: 'grid', gap: '0.75rem', textAlign: 'center' }}>
+                    <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
+                      Vui lòng đăng nhập bằng email sinh viên UIT để xem thông báo của bạn.
+                    </p>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <Link
+                        to="/login"
+                        className="btn btn-primary"
+                        style={{ flex: 1 }}
+                        onClick={() => setShowNotif(false)}
+                      >
+                        Đăng nhập
+                      </Link>
+                      <Link
+                        to="/register"
+                        className="btn btn-outline-green"
+                        style={{ flex: 1 }}
+                        onClick={() => setShowNotif(false)}
+                      >
+                        Đăng ký
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="notif-tabs">
+                      <button
+                        type="button"
+                        className={`chip-btn${notifTab === 'all' ? ' active' : ''}`}
+                        onClick={() => setNotifTab('all')}
+                      >
+                        Tất cả
+                      </button>
+                      <button
+                        type="button"
+                        className={`chip-btn${notifTab === 'unread' ? ' active' : ''}`}
+                        onClick={() => setNotifTab('unread')}
+                      >
+                        Chưa đọc ({unreadCount})
+                      </button>
+                    </div>
+
+                    <div className="notif-list">
+                      {visibleNotifs.length === 0 ? (
+                        <p className="muted" style={{ textAlign: 'center', margin: '1rem 0' }}>
+                          Không có thông báo mới.
+                        </p>
+                      ) : (
+                        visibleNotifs.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`notif-item${item.unread ? ' unread' : ''}`}
+                            onClick={() => openNotifItem(item)}
+                          >
+                            <div className="notif-item-title">
+                              <span>{item.title}</span>
+                              {item.unread && <span className="notif-dot" />}
+                            </div>
+                            <div className="notif-item-desc">{item.desc}</div>
+                            <div className="notif-item-time">{item.time}</div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

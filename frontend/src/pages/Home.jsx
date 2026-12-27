@@ -270,7 +270,7 @@ export default function Home() {
             <strong>Nhu cầu mua</strong> để lưu yêu cầu — Studex sẽ tự động gợi ý khi có người đăng
             bán khớp với bạn.
           </p>
-          <Link to="/my-products?tab=demands" className="btn btn-primary">
+          <Link to="/my-products?tab=demands&action=create" className="btn btn-primary">
             Đăng nhu cầu tìm mua →
           </Link>
         </div>
@@ -312,12 +312,6 @@ export default function Home() {
           </div>
         )}
       </div>
-
-      <Link to="/messages" className="floating-chat-btn" title="Mở tin nhắn & hẹn gặp" aria-label="Tin nhắn">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-      </Link>
     </section>
   );
 }

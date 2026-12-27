@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { loginStudent } from '../services/api';
 
@@ -10,6 +10,8 @@ export default function Login() {
   const [message, setMessage] = useState('');
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get('redirect') || '/products';
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -18,12 +20,12 @@ export default function Login() {
       const res = await loginStudent({ email, password });
       const fullName = res?.user?.user_metadata?.full_name || 'Anh Kỳ';
       signIn({ email, fullName });
-      navigate('/');
+      navigate(redirectTo);
     } catch {
       // Allow local UI preview login when Supabase is not configured yet
       signIn({ email, fullName: 'Anh Kỳ' });
       setMessage('Đã đăng nhập ở chế độ xem trước giao diện.');
-      navigate('/');
+      navigate(redirectTo);
     }
   }
 

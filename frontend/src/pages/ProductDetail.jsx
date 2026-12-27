@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 import { fetchListingById } from '../services/api';
 
 const INITIAL_QUESTIONS = [
@@ -31,6 +32,8 @@ const INITIAL_QUESTIONS = [
 
 export default function ProductDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { isLoggedIn, user } = useAuth();
   const [item, setItem] = useState(null);
   const [photoTab, setPhotoTab] = useState('Bìa trước');
   const [questions, setQuestions] = useState(INITIAL_QUESTIONS);
@@ -48,10 +51,21 @@ export default function ProductDetail() {
 
   function handleAsk(event) {
     event.preventDefault();
+    if (!isLoggedIn) {
+      navigate(`/login?redirect=${encodeURIComponent(`/products/${id}`)}`);
+      return;
+    }
     const text = newQuestion.trim();
     if (!text) return;
     setQuestions((prev) => [
-      { id: `q-${Date.now()}`, initials: 'SV', author: 'Bạn', time: 'Vừa xong', question: text, replyCount: 0 },
+      {
+        id: `q-${Date.now()}`,
+        initials: user?.initials || 'SV',
+        author: user?.fullName || 'Bạn',
+        time: 'Vừa xong',
+        question: text,
+        replyCount: 0,
+      },
       ...prev,
     ]);
     setNewQuestion('');

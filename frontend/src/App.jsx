@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ProtectedRoute from './components/ProtectedRoute';
+import ChatWidget from './components/ChatWidget';
 import LandingPage from './pages/LandingPage';
 import Home from './pages/Home';
 import ProductDetail from './pages/ProductDetail';
@@ -29,10 +31,31 @@ function AppLayout() {
             <Routes>
               <Route path="/products" element={<Home />} />
               <Route path="/products/:id" element={<ProductDetail />} />
-              <Route path="/my-products" element={<MyProducts />} />
-              <Route path="/demands" element={<Navigate to="/my-products?tab=demands" replace />} />
-              <Route path="/messages" element={<Messages />} />
-              <Route path="/profile" element={<Profile />} />
+              <Route
+                path="/my-products"
+                element={
+                  <ProtectedRoute featureName="Quầy của tôi (đăng bài bán & nhu cầu mua)">
+                    <MyProducts />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/demands" element={<Navigate to="/my-products?tab=demands&action=create" replace />} />
+              <Route
+                path="/messages"
+                element={
+                  <ProtectedRoute featureName="Tin nhắn & Hẹn gặp">
+                    <Messages />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute featureName="Hồ sơ cá nhân & Lịch rảnh">
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/guide" element={<Guide />} />
@@ -41,6 +64,7 @@ function AppLayout() {
         )}
       </main>
       <Footer />
+      {pathname !== '/messages' && <ChatWidget />}
     </div>
   );
 }
