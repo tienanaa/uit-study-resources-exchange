@@ -1,98 +1,73 @@
-# Studex UIT — Nền tảng Mua, Bán & Trao đổi Học liệu Cũ Sinh viên UIT
+# Studex UIT
 
-**Studex UIT** (`uit-study-resources-exchange`) là ứng dụng web nội bộ dành riêng cho sinh viên Trường Đại học Công nghệ Thông tin — ĐHQG-HCM (xác thực qua email `@gm.uit.edu.vn`), giúp mua bán, trao đổi và tặng lại giáo trình, tài liệu ôn thi, dụng cụ học tập một cách minh bạch, đúng mã môn và hẹn giao nhận thuận tiện ngay tại trường.
-
----
-
-## 1. Bài toán giải quyết
-Xuất phát từ khảo sát sinh viên UIT (môn IE310 — Tư duy Thiết kế), việc trao đổi học liệu tự phát trên mạng xã hội gặp 4 vấn đề lớn:
-- **Đứt gãy cung – cầu:** Bài đăng trôi nhanh, khó tìm đúng mã môn học (`SS007`, `IT003`, `MA003`...).
-- **Rào cản đăng bán:** Mất công mô tả tình trạng, khó định giá, lặp lại các câu hỏi giống nhau.
-- **Thiếu minh bạch & niềm tin:** Tài khoản ẩn danh, sách nhận về không đúng mô tả.
-- **Khó hẹn giao nhận:** Lệch lịch học giữa các lớp, ngại công khai thời khóa biểu cá nhân.
-
-## 2. Tính năng cốt lõi (MVP)
-- **Xác thực nội bộ UIT (`BR-01`):** Chỉ cho phép đăng ký bằng email `@gm.uit.edu.vn` kèm xác thực OTP.
-- **Đăng bài nhanh theo Template động (`BR-02` – `BR-04`):** Hỗ trợ 3 danh mục cha (*Sách & Giáo trình*, *Tài liệu in & Ôn thi*, *Dụng cụ & Thiết bị học tập*) với 4 hình thức: `Bán lẻ`, `Combo`, `Free / Tặng` (khóa giá `0 đ`), `Đổi sách 2 chiều`.
-- **Gợi ý giá tham khảo (`BR-08`):** Thống kê 3 mốc Thấp nhất – Trung vị – Cao nhất từ giao dịch hoàn tất trong 90 ngày gần nhất (có fallback khi dữ liệu ít).
-- **Tìm kiếm & Hỏi đáp công khai (`BR-05`, `BR-06`):** Lọc theo mã môn, danh mục, hình thức, giá; tách biệt mục Hỏi đáp công khai với khung chat riêng.
-- **Nhờ tìm sách & Matching theo trọng số (`BR-07`):** Chấm `% phù hợp` theo 7 tiêu chí và phát hiện **Khớp đổi 2 chiều**.
-- **Chat gắn thẻ & Vòng đời giao dịch 4 giai đoạn (`BR-09`, `BR-10`):** Khóa bài đăng bằng PostgreSQL ACID Transaction Lock khi người bán xác nhận, tự động mở bán lại nếu hủy.
-- **Lịch rảnh ẩn thời khóa biểu (`BR-11`):** Chỉ công khai khung giờ rảnh (`FREE_PUBLIC`) và điểm hẹn trong khuôn viên UIT, ẩn hoàn toàn lịch học cá nhân (`PRIVATE_CLASS`).
+Nền tảng mua, bán, tặng và trao đổi học liệu cũ nội bộ dành riêng cho sinh viên Trường ĐH Công nghệ Thông tin — ĐHQG-HCM (`@gm.uit.edu.vn`), hẹn giao nhận trực tiếp tại trường.
 
 ---
 
-## 3. Kiến trúc & Công nghệ sử dụng
+## Tính năng chính
+- **Xác thực sinh viên UIT:** Đăng ký / đăng nhập bằng email `@gm.uit.edu.vn` + OTP; yêu cầu đăng nhập dạng overlay khi sử dụng chức năng cá nhân.
+- **Khám phá & Lọc học liệu:** Lọc theo mã môn, danh mục, độ mới, mức ghi chú, hình thức (`Bán lẻ`, `Combo`, `Free`, `Đổi sách`), khoảng giá và hỏi đáp công khai dưới bài đăng.
+- **Quầy của tôi (Bài bán & Cần mua):**
+  - Đăng bài bán theo template động 3 danh mục kèm xem trước thẻ bài và **gợi ý giá tham khảo**.
+  - Đăng nhu cầu tìm mua và nhận **gợi ý bài khớp theo 7 trọng số (`% phù hợp`)** + khớp đổi 2 chiều.
+- **Lịch rảnh ẩn thời khóa biểu:** Đồng bộ / hủy đồng bộ lịch học cá nhân (chỉ chủ tài khoản thấy), kéo chọn khung giờ rảnh công khai và xem lịch người bán dạng overlay.
+- **Chat gắn thẻ & Thông báo:** Khung chat popup góc phải (hỗ trợ phóng to toàn màn hình), tách kịch bản Người mua / Người bán, khóa giao dịch 1-N, đánh giá sau hoàn tất; hệ thống dropdown & trang Thông báo (`/notifications`).
 
-| Tầng | Công nghệ |
+---
+
+## Tech Stack
+
+| Thành phần | Công nghệ |
 |---|---|
-| **Frontend** | React 19, Vite 8, React Router DOM 7, CSS thuần |
+| **Frontend** | React 19, Vite 8, React Router DOM 7, CSS thuần (`Be Vietnam Pro`, `Jockey One`) |
 | **Backend** | Node.js (v22+), Express 5, CORS, `@supabase/supabase-js` |
-| **Database & BaaS** | **Supabase** (PostgreSQL + Auth + Storage + Realtime + RLS + RPC) |
-| **AI Service** | `ai_service/` (khung mở rộng cho gợi ý matching / nhận diện tình trạng từ ảnh) |
+| **Database & BaaS** | Supabase (PostgreSQL, Auth, Storage, Realtime, RLS, RPC) |
+| **AI Service** | `ai_service/` *(khung mở rộng cho Phase 2)* |
 
 ---
 
-## 4. Cấu trúc thư mục
+## Cấu trúc thư mục
 
 ```text
 uit-study-resources-exchange/
-├── docs/
-│   ├── studex_uit_ba_prd.md                 # Tài liệu phân tích nghiệp vụ & PRD (v1.1)
-│   └── studex_uit_system_architecture.md    # Kiến trúc hệ thống, ERD & API Contract (v1.1)
+├── frontend/                  # SPA React + Vite (src/pages, src/components, src/services, src/styles)
 ├── backend/
-│   ├── supabase/
-│   │   ├── migrations/001_initial_schema.sql # Schema PostgreSQL, Index, RLS & RPC Locks
-│   │   └── seed.sql                          # Dữ liệu mẫu Danh mục 2 cấp & Mã môn UIT
-│   ├── src/
-│   │   ├── config/supabase.js                # Khởi tạo Supabase client
-│   │   ├── controllers/                      # Logic xử lý auth, listings, users, demands, transactions
-│   │   ├── routes/index.js                   # Định tuyến REST API (/api/v1/*)
-│   │   └── server.js                         # Entrypoint Express 5
-│   ├── .env.example                          # Mẫu biến môi trường
-│   └── guide.md                              # Hướng dẫn chi tiết cho Backend
-├── frontend/
-│   ├── src/
-│   │   ├── components/                       # Navbar, Footer, ProductCard, Composer
-│   │   ├── pages/                            # Home, ProductDetail, MyProducts, Demands, Messages, Profile, Login, Register, Guide
-│   │   ├── services/api.js                   # Client gọi Backend REST API
-│   │   └── styles/global.css                 # Hệ thống giao diện & design tokens
-│   └── index.html
-├── ai_service/                               # Dịch vụ AI (Phase 2)
-└── README.md
+│   ├── src/                   # Express 5 API (config, controllers, routes, server.js)
+│   └── supabase/              # SQL schema (migrations/001_initial_schema.sql) & dữ liệu mẫu (seed.sql)
+├── ai_service/                # Khung dịch vụ AI mở rộng
+└── docs/                      # Tài liệu PRD & Kiến trúc hệ thống
 ```
 
 ---
 
-## 5. Hướng dẫn cài đặt & khởi chạy
+## Cài đặt & Chạy thử
 
-### Yêu cầu
-- **Node.js >= 20.6** (khuyến nghị Node 22 LTS)
-- Tài khoản [Supabase](https://supabase.com/) (miễn phí)
+> **Yêu cầu:** Node.js >= 20.6 (khuyến nghị Node 22 LTS).
 
-### Bước 1: Tạo dự án & Database trên Supabase
-1. Đăng nhập [Supabase Dashboard](https://supabase.com/dashboard) và chọn **New Project**.
-2. Vào mục **SQL Editor** và chạy lần lượt 2 file:
-   - `backend/supabase/migrations/001_initial_schema.sql`
-   - `backend/supabase/seed.sql`
-3. Vào **Project Settings → API** để lấy `Project URL` và `API Key`.
-
-### Bước 2: Chạy Backend
-```bash
-cd backend
-npm install
-cp .env.example .env
-# Điền SUPABASE_URL và SUPABASE_KEY vào backend/.env
-npm run dev
-```
-Backend mặc định chạy tại `http://localhost:5000` (kiểm tra health check tại `GET /api/v1/health`).
-
-### Bước 3: Chạy Frontend
+### 1. Chạy Frontend (xem thử ngay với dữ liệu mẫu cục bộ)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Frontend mặc định chạy tại `http://localhost:5173`. *(Nếu chưa cấu hình Supabase, giao diện vẫn tự hiển thị dữ liệu mẫu cục bộ để kiểm thử UI).*
+Mở `http://localhost:5173`. *(Khi chưa nối Supabase, dữ liệu chạy ở chế độ xem trước trên trình duyệt).*
 
+### 2. Kết nối Database Supabase & chạy Backend
+1. Tạo project tại [Supabase Dashboard](https://supabase.com/dashboard), mở **SQL Editor** và chạy lần lượt:
+   - `backend/supabase/migrations/001_initial_schema.sql`
+   - `backend/supabase/seed.sql`
+2. Cấu hình `backend/.env` từ `backend/.env.example` (điền `SUPABASE_URL` và `SUPABASE_KEY`).
+3. Khởi chạy Backend:
+```bash
+cd backend
+npm install
+npm run dev
+```
+Kiểm tra API tại `http://localhost:5000/api/v1/health`.
 
+---
+
+## Tài liệu tham khảo
+- [PRD / Đặc tả nghiệp vụ](docs/studex_uit_ba_prd.md)
+- [Kiến trúc hệ thống (ERD & API)](docs/studex_uit_system_architecture.md)
+- [Figma Design — Studex UIT](https://www.figma.com/design/702XgPkrGrPfCD57byEwMa/ie310?node-id=199-390)
