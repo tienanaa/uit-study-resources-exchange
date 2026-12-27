@@ -15,3 +15,7 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local AI agent rules and skills (do not push to GitHub)
+AGENTS.md
+.agents/

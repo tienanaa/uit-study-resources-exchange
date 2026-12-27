@@ -11,7 +11,7 @@ Nền tảng mua, bán, tặng và trao đổi học liệu cũ nội bộ dành
   - Đăng bài bán theo template động 3 danh mục kèm xem trước thẻ bài và **gợi ý giá tham khảo**.
   - Đăng nhu cầu tìm mua và nhận **gợi ý bài khớp theo 7 trọng số (`% phù hợp`)** + khớp đổi 2 chiều.
 - **Lịch rảnh ẩn thời khóa biểu:** Đồng bộ / hủy đồng bộ lịch học cá nhân (chỉ chủ tài khoản thấy), kéo chọn khung giờ rảnh công khai và xem lịch người bán dạng overlay.
-- **Chat gắn thẻ & Thông báo:** Khung chat popup góc phải (hỗ trợ phóng to toàn màn hình), tách kịch bản Người mua / Người bán, khóa giao dịch 1-N, đánh giá sau hoàn tất; hệ thống dropdown & trang Thông báo (`/notifications`).
+- **Chat gắn thẻ & Thông báo:** Khung chat popup góc phải, tách kịch bản Người mua / Người bán, khóa giao dịch 1-N, đánh giá sau hoàn tất; hệ thống dropdown & trang Thông báo.
 
 ---
 
@@ -21,8 +21,8 @@ Nền tảng mua, bán, tặng và trao đổi học liệu cũ nội bộ dành
 |---|---|
 | **Frontend** | React 19, Vite 8, React Router DOM 7, CSS thuần (`Be Vietnam Pro`, `Jockey One`) |
 | **Backend** | Node.js (v22+), Express 5, CORS, `@supabase/supabase-js` |
-| **Database & BaaS** | Supabase (PostgreSQL, Auth, Storage, Realtime, RLS, RPC) |
-| **AI Service** | `ai_service/` *(khung mở rộng cho Phase 2)* |
+| **Database (khung sẵn sàng)** | Supabase PostgreSQL (`backend/supabase/migrations/` & `seed.sql`) |
+| **AI Service** | `ai_service/` *(khung chờ mở rộng)* |
 
 ---
 
@@ -32,8 +32,8 @@ Nền tảng mua, bán, tặng và trao đổi học liệu cũ nội bộ dành
 uit-study-resources-exchange/
 ├── frontend/                  # SPA React + Vite (src/pages, src/components, src/services, src/styles)
 ├── backend/
-│   ├── src/                   # Express 5 API (config, controllers, routes, server.js)
-│   └── supabase/              # SQL schema (migrations/001_initial_schema.sql) & dữ liệu mẫu (seed.sql)
+│   ├── src/                   # Khung Express 5 API (config, controllers, routes, server.js)
+│   └── supabase/              # File SQL schema & seed mẫu để tự khởi tạo trên Supabase
 ├── ai_service/                # Khung dịch vụ AI mở rộng
 └── docs/                      # Tài liệu PRD & Kiến trúc hệ thống
 ```
@@ -44,30 +44,28 @@ uit-study-resources-exchange/
 
 > **Yêu cầu:** Node.js >= 20.6 (khuyến nghị Node 22 LTS).
 
-### 1. Chạy Frontend (xem thử ngay với dữ liệu mẫu cục bộ)
+### 1. Chạy bản Demo Frontend (mặc định)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Mở `http://localhost:5173`. *(Khi chưa nối Supabase, dữ liệu chạy ở chế độ xem trước trên trình duyệt).*
+Mở `http://localhost:5173` để trải nghiệm toàn bộ giao diện và luồng mô phỏng với dữ liệu mẫu cục bộ.
 
-### 2. Kết nối Database Supabase & chạy Backend
-1. Tạo project tại [Supabase Dashboard](https://supabase.com/dashboard), mở **SQL Editor** và chạy lần lượt:
-   - `backend/supabase/migrations/001_initial_schema.sql`
-   - `backend/supabase/seed.sql`
-2. Cấu hình `backend/.env` từ `backend/.env.example` (điền `SUPABASE_URL` và `SUPABASE_KEY`).
-3. Khởi chạy Backend:
+### 2. Tự kết nối Backend & Supabase (tùy chọn mở rộng)
+Dự án chưa triển khai sẵn database chung, nhưng đã có sẵn khung Backend và file SQL trong `backend/supabase/`. Nếu muốn chạy với Supabase riêng:
+1. Tạo project mới tại [Supabase Dashboard](https://supabase.com/dashboard), chạy `backend/supabase/migrations/001_initial_schema.sql` và `backend/supabase/seed.sql` trong **SQL Editor**.
+2. Tạo `backend/.env` từ `backend/.env.example` và điền `SUPABASE_URL`, `SUPABASE_KEY`.
+3. Chạy Backend:
 ```bash
 cd backend
 npm install
 npm run dev
 ```
-Kiểm tra API tại `http://localhost:5000/api/v1/health`.
 
 ---
 
 ## Hạn chế hiện tại
-- **Sản phẩm demo đồ án môn học:** Khi chưa kết nối project Supabase, dữ liệu (bài đăng, chat, thông báo, lịch rảnh) đang chạy ở chế độ mô phỏng cục bộ trên trình duyệt.
-- **Chưa tích hợp AI thật:** Thư mục `ai_service/` mới là khung chờ mở rộng; các phần gợi ý độ phù hợp, gợi ý giá và phản hồi trong khung chat hiện đang dùng dữ liệu và kịch bản mô phỏng.
-- **Chưa kết nối hệ thống nội bộ UIT:** Chưa đồng bộ tự động thời khóa biểu từ cổng đào tạo UIT và chưa gửi email OTP thực tế khi chưa cấu hình Supabase Auth.
+- **Sản phẩm demo đồ án môn học:** Giao diện UI/UX và một số luồng tương tác vẫn còn sơ sài, chưa được hoàn thiện đầy đủ ở mọi trường hợp sử dụng thực tế.
+- **Chưa tích hợp AI thật:** `ai_service/` mới là khung chờ mở rộng; các phần gợi ý độ phù hợp, gợi ý giá và phản hồi trong khung chat hiện mới dừng ở dữ liệu và kịch bản mô phỏng.
+- **Chưa kết nối hệ thống nội bộ UIT:** Chưa đồng bộ tự động thời khóa biểu từ cổng đào tạo UIT và chưa gửi thông báo/email OTP thực tế ở chế độ demo.

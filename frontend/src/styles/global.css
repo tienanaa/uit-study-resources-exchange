@@ -804,25 +804,29 @@ textarea {
   white-space: nowrap;
 }
 
-/* Floating Chat FAB (Figma orange chat button) */
+/* Floating Chat Tab (Figma 445:3208 — flush to bottom edge) */
 .floating-chat-btn {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.5rem;
-  width: 52px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--color-orange-cta);
+  right: 1.5rem;
+  bottom: 0;
+  width: 96px;
+  height: 48px;
+  border-radius: 10px 10px 0 0;
+  background: #e8711a;
   color: #ffffff;
+  border: none;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(234, 126, 47, 0.38);
-  z-index: 25;
+  box-shadow: 0 -2px 14px rgba(232, 113, 26, 0.32);
+  z-index: 45;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .floating-chat-btn:hover {
-  background: var(--color-orange);
+  background: #d96412;
+  transform: translateY(-2px);
 }
 
 /* ==================== FOOTER (Figma Footer) ==================== */
@@ -2153,18 +2157,19 @@ textarea {
 /* ==================== COMPACT CHAT WIDGET & EXPANDABLE MODE ==================== */
 .chat-dock {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  width: 650px;
+  right: 1.5rem;
+  bottom: 0;
+  width: 668px;
   max-width: calc(100vw - 1.5rem);
-  height: 480px;
-  max-height: calc(100vh - 5.5rem);
+  height: 520px;
+  max-height: calc(100vh - 5rem);
   z-index: 60;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
-  border-radius: var(--radius-lg);
+  box-shadow: 0 -4px 36px rgba(15, 23, 42, 0.22);
+  border-radius: 12px 12px 0 0;
   overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  border-bottom: none;
 }
 
 .chat-dock-expanded {

@@ -901,8 +901,11 @@ export default function ChatWidget() {
           title="Mở khung chat"
           aria-label="Mở khung chat"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+            <path d="M12 3a9 9 0 0 0-7.79 13.5L3 21l4.5-1.21A9 9 0 1 0 12 3Z" />
+            <circle cx="8.5" cy="12" r="1" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+            <circle cx="15.5" cy="12" r="1" fill="currentColor" stroke="none" />
           </svg>
         </button>
       )}
