@@ -1,6 +1,6 @@
 # Studex UIT
 
-Nền tảng mua, bán, tặng và trao đổi học liệu cũ nội bộ dành riêng cho sinh viên Trường ĐH Công nghệ Thông tin — ĐHQG-HCM (`@gm.uit.edu.vn`), hẹn giao nhận trực tiếp tại trường.
+Nền tảng mua, bán, tặng và trao đổi học liệu cũ nội bộ dành riêng cho sinh viên Trường ĐH Công nghệ Thông tin — ĐHQG-HCM (`@gm.uit.edu.vn`), hẹn giao nhận trực tiếp tại trường. Dự án được xây dựng dựa trên thiết kế đồ án môn học **IE310 — Tư duy Thiết kế**.
 
 ---
 
@@ -67,7 +67,7 @@ Kiểm tra API tại `http://localhost:5000/api/v1/health`.
 
 ---
 
-## Tài liệu tham khảo
-- [PRD / Đặc tả nghiệp vụ](docs/studex_uit_ba_prd.md)
-- [Kiến trúc hệ thống (ERD & API)](docs/studex_uit_system_architecture.md)
-- [Figma Design — Studex UIT](https://www.figma.com/design/702XgPkrGrPfCD57byEwMa/ie310?node-id=199-390)
+## Hạn chế hiện tại
+- **Sản phẩm demo đồ án môn học:** Khi chưa kết nối project Supabase, dữ liệu (bài đăng, chat, thông báo, lịch rảnh) đang chạy ở chế độ mô phỏng cục bộ trên trình duyệt.
+- **Chưa tích hợp AI thật:** Thư mục `ai_service/` mới là khung chờ mở rộng; các phần gợi ý độ phù hợp, gợi ý giá và phản hồi trong khung chat hiện đang dùng dữ liệu và kịch bản mô phỏng.
+- **Chưa kết nối hệ thống nội bộ UIT:** Chưa đồng bộ tự động thời khóa biểu từ cổng đào tạo UIT và chưa gửi email OTP thực tế khi chưa cấu hình Supabase Auth.
