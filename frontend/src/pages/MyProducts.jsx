@@ -1,13 +1,473 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import Composer from '../components/Composer';
+import ProductCard from '../components/ProductCard';
+import { createDemand, SAMPLE_LISTINGS } from '../services/api';
+
+const STATUS_TABS = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'AVAILABLE', label: 'Còn sách' },
+  { key: 'RESERVED', label: 'Đang giao dịch' },
+  { key: 'SOLD', label: 'Hoàn tất' },
+];
+
+const INITIAL_DEMANDS = [
+  {
+    id: 'dem-1',
+    course_code: 'IT003',
+    title: 'Cần mua giáo trình & slide Cấu trúc Dữ liệu và Giải thuật',
+    budget_min: 20000,
+    budget_max: 50000,
+    status: 'ACTIVE',
+    match_count: 3,
+  },
+  {
+    id: 'dem-2',
+    course_code: 'SS007',
+    title: 'Tìm giáo trình Triết học Mác – Lênin (ít ghi chú)',
+    budget_min: 15000,
+    budget_max: 35000,
+    status: 'ACTIVE',
+    match_count: 2,
+  },
+  {
+    id: 'dem-3',
+    course_code: 'MA003',
+    title: 'Cần bộ đề cương ôn thi Đại số tuyến tính',
+    budget_min: 0,
+    budget_max: 25000,
+    status: 'ACTIVE',
+    match_count: 1,
+  },
+];
 
 export default function MyProducts() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab =
+    tabParam === 'demands' ? 'demands' : tabParam === 'sell' ? 'compose-sell' : 'listings';
+
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [myListings, setMyListings] = useState(SAMPLE_LISTINGS);
+  const [myDemands, setMyDemands] = useState(INITIAL_DEMANDS);
+
+  // Demand 5-step form state (Figma 1006:2266)
+  const [hideDemandForm, setHideDemandForm] = useState(false);
+  const showDemandForm = activeTab === 'demands' && !hideDemandForm;
+  const [courseCode, setCourseCode] = useState('IT003');
+  const [edition, setEdition] = useState('');
+  const [budgetMin, setBudgetMin] = useState('30000');
+  const [budgetMax, setBudgetMax] = useState('80000');
+  const [prefNewness, setPrefNewness] = useState('Không yêu cầu');
+  const [prefNotes, setPrefNotes] = useState('Không yêu cầu');
+  const [prefSpine, setPrefSpine] = useState('Không yêu cầu');
+  const [receiveMode, setReceiveMode] = useState('Gặp tại UIT');
+  const [meetupPoint, setMeetupPoint] = useState('Cổng A');
+  const [urgency, setUrgency] = useState('Cần trước ngày cụ thể');
+  const [contactWindow, setContactWindow] = useState('Tối');
+  const [demandNote, setDemandNote] = useState('');
+  const [demandMsg, setDemandMsg] = useState('');
+
+  function switchTab(nextTab) {
+    if (nextTab === 'demands') {
+      setHideDemandForm(false);
+      setSearchParams({ tab: 'demands' });
+    } else if (nextTab === 'compose-sell') {
+      setSearchParams({ tab: 'sell' });
+    } else {
+      setSearchParams({});
+    }
+  }
+
+  async function handleDemandSubmit(event) {
+    event.preventDefault();
+    const newDemand = {
+      id: `dem-${Date.now()}`,
+      course_code: courseCode.toUpperCase(),
+      title: demandNote.trim() || `Cần tìm giáo trình ${courseCode.toUpperCase()}`,
+      budget_min: Number(budgetMin) || 0,
+      budget_max: Number(budgetMax) || 0,
+      status: 'ACTIVE',
+      match_count: 2,
+    };
+    try {
+      await createDemand({
+        buyerId: '00000000-0000-0000-0000-000000000000',
+        courseCode: newDemand.course_code,
+        budgetMin: newDemand.budget_min,
+        budgetMax: newDemand.budget_max,
+        preferences: { prefNewness, prefNotes, prefSpine, receiveMode, meetupPoint, urgency, contactWindow, edition },
+      });
+    } catch {
+      // Allow local UI update before Supabase is configured
+    }
+    setMyDemands((prev) => [newDemand, ...prev]);
+    setDemandNote('');
+    setDemandMsg('Đã lưu nhu cầu mua! Studex sẽ gợi ý các bài bán phù hợp trong danh sách bên dưới.');
+  }
+
+  const filtered = myListings.filter((item) =>
+    statusFilter === 'ALL' ? true : item.status === statusFilter
+  );
+
   return (
     <section className="form-grid">
-      <h1 style={{ margin: 0 }}>Quầy của tôi</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Quản lý học liệu đang bán, đăng bài mới bằng Template động và theo dõi lịch sử giao dịch.
-      </p>
-      <Composer />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
+        <div>
+          <h1 style={{ margin: 0, color: 'var(--color-heading)' }}>Quầy của tôi</h1>
+          <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+            Quản lý bài bán và các bài cần mua của bạn.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-primary" onClick={() => switchTab('demands')}>
+            + Đăng nhu cầu mua
+          </button>
+          <button
+            type="button"
+            className="btn btn-blue"
+            onClick={() => switchTab(activeTab === 'compose-sell' ? 'listings' : 'compose-sell')}
+          >
+            {activeTab === 'compose-sell' ? '← Quay lại quầy' : 'Đăng bài bán / Đổi sách'}
+          </button>
+        </div>
+      </div>
+
+      <div className="tab-bar">
+        <button
+          type="button"
+          className={`tab-btn${activeTab === 'listings' ? ' active' : ''}`}
+          onClick={() => switchTab('listings')}
+        >
+          Bài bán ({myListings.length})
+        </button>
+        <button
+          type="button"
+          className={`tab-btn${activeTab === 'demands' ? ' active' : ''}`}
+          onClick={() => switchTab('demands')}
+        >
+          Cần mua ({myDemands.length})
+        </button>
+      </div>
+
+      {activeTab === 'compose-sell' && (
+        <Composer
+          onCreated={(created) => {
+            setMyListings((prev) => [created, ...prev]);
+            switchTab('listings');
+          }}
+          onCancel={() => switchTab('listings')}
+        />
+      )}
+
+      {activeTab === 'listings' && (
+        <>
+          <div className="pill-filters">
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className={`pill-btn${statusFilter === tab.key ? ' active' : ''}`}
+                onClick={() => setStatusFilter(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid-cards">
+            {filtered.map((item) => (
+              <ProductCard key={item.id} item={item} showManageActions />
+            ))}
+          </div>
+        </>
+      )}
+
+      {activeTab === 'demands' && (
+        <div className="form-grid">
+          {showDemandForm && (
+            <div className="two-col-form">
+              <form className="form-grid" onSubmit={handleDemandSubmit}>
+                <div className="card form-grid">
+                  <h3 className="step-heading">
+                    <span className="step-num-pill">1</span> Sách cần tìm
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '0.75rem' }}>
+                    <div className="form-field">
+                      <label htmlFor="demand-course">
+                        Giáo trình hoặc mã môn <span className="required-star">*</span>
+                      </label>
+                      <input
+                        id="demand-course"
+                        className="input"
+                        value={courseCode}
+                        onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
+                        placeholder="Tìm theo tên giáo trình hoặc mã môn..."
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="demand-edition">Tác giả / phiên bản (tùy chọn)</label>
+                      <input
+                        id="demand-edition"
+                        className="input"
+                        value={edition}
+                        onChange={(e) => setEdition(e.target.value)}
+                        placeholder="Ví dụ: bản 2024"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card form-grid">
+                  <h3 className="step-heading">
+                    <span className="step-num-pill">2</span> Ưu tiên khi tìm sách
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div className="form-field">
+                      <label htmlFor="budget-min">Ngân sách từ (VNĐ)</label>
+                      <input
+                        id="budget-min"
+                        type="number"
+                        min="0"
+                        className="input"
+                        value={budgetMin}
+                        onChange={(e) => setBudgetMin(e.target.value)}
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="budget-max">Đến (VNĐ)</label>
+                      <input
+                        id="budget-max"
+                        type="number"
+                        min="0"
+                        className="input"
+                        value={budgetMax}
+                        onChange={(e) => setBudgetMax(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Độ mới mong muốn</label>
+                    <div className="option-pills">
+                      {['Không yêu cầu', '100%', '90–99%', '70–89%', 'Dưới 70%'].map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className={`option-pill${prefNewness === opt ? ' active' : ''}`}
+                          onClick={() => setPrefNewness(opt)}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Ghi chú, highlight trong sách</label>
+                    <div className="option-pills">
+                      {['Không yêu cầu', 'Không có', 'Ít', 'Nhiều'].map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className={`option-pill${prefNotes === opt ? ' active' : ''}`}
+                          onClick={() => setPrefNotes(opt)}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Gáy sách</label>
+                    <div className="option-pills">
+                      {['Không yêu cầu', 'Nguyên vẹn', 'Hơi cong', 'Bung gáy'].map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className={`option-pill${prefSpine === opt ? ' active' : ''}`}
+                          onClick={() => setPrefSpine(opt)}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card form-grid">
+                  <h3 className="step-heading">
+                    <span className="step-num-pill">3</span> Nhận sách
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '0.85rem' }}>
+                    <div className="form-field">
+                      <label>Hình thức nhận sách *</label>
+                      <div className="option-pills">
+                        {['Gặp tại UIT', 'Giao tận nơi'].map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            className={`option-pill${receiveMode === m ? ' active' : ''}`}
+                            onClick={() => setReceiveMode(m)}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="form-field">
+                      <label>Địa điểm gặp *</label>
+                      <div className="option-pills">
+                        {['Cổng A', 'Cổng B', 'Căn tin', 'Thư viện'].map((pt) => (
+                          <button
+                            key={pt}
+                            type="button"
+                            className={`option-pill${meetupPoint === pt ? ' active' : ''}`}
+                            onClick={() => setMeetupPoint(pt)}
+                          >
+                            {pt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card form-grid">
+                  <h3 className="step-heading">
+                    <span className="step-num-pill">4</span> Lịch nhận sách <span className="muted">(tùy chọn)</span>
+                  </h3>
+                  <div>
+                    <Link to="/profile" className="btn btn-outline" style={{ marginBottom: '0.45rem' }}>
+                      Xem và chỉnh sửa lịch
+                    </Link>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-blue)' }}>
+                      Thứ 2 · 11:30–13:00 | Thứ 6 · 17:00–18:00
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card form-grid">
+                  <h3 className="step-heading">
+                    <span className="step-num-pill">5</span> Thời hạn &amp; trao đổi
+                  </h3>
+                  <div className="option-pills">
+                    {['Không gấp', 'Cần trước ngày cụ thể'].map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        className={`option-pill${urgency === u ? ' active' : ''}`}
+                        onClick={() => setUrgency(u)}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="form-field">
+                    <label>Thời gian thuận tiện để liên hệ</label>
+                    <div className="option-pills">
+                      {['Sáng', 'Chiều', 'Tối'].map((w) => (
+                        <button
+                          key={w}
+                          type="button"
+                          className={`option-pill${contactWindow === w ? ' active' : ''}`}
+                          onClick={() => setContactWindow(w)}
+                        >
+                          {w}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="form-field">
+                    <label htmlFor="demand-note">Ghi chú thêm (tùy chọn)</label>
+                    <textarea
+                      id="demand-note"
+                      rows={2}
+                      className="textarea"
+                      value={demandNote}
+                      onChange={(e) => setDemandNote(e.target.value)}
+                      placeholder="Ưu tiên sách sạch, có thể trao đổi gần trường..."
+                    />
+                  </div>
+                </div>
+
+                <div className="info-box-soft">
+                  ⓘ <strong>Sau khi lưu nhu cầu:</strong> Studex sẽ gợi ý bài bán phù hợp để bạn theo
+                  dõi trong Quản lý nhu cầu. Nhu cầu này không hiển thị công khai.
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => setHideDemandForm(true)}
+                  >
+                    Hủy
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Lưu nhu cầu mua
+                  </button>
+                </div>
+                {demandMsg && <p className="muted" style={{ margin: 0 }}>{demandMsg}</p>}
+              </form>
+
+              {/* Sticky Studex Assistant Card (Figma 1006:2266) */}
+              <aside className="sticky-side">
+                <div className="card form-grid" style={{ textAlign: 'center', justifyItems: 'center' }}>
+                  <strong style={{ fontSize: '1.05rem', color: 'var(--color-dark-bg)' }}>
+                    Trợ lý Studex
+                  </strong>
+                  <img
+                    src="/images/studex-mascot.png"
+                    alt="Trợ lý Studex"
+                    style={{ width: 130, height: 'auto' }}
+                  />
+                  <p className="muted" style={{ margin: 0 }}>
+                    Mình giúp bạn tìm giáo trình phù hợp dễ dàng hơn nhé!
+                  </p>
+                  <div className="info-box-soft" style={{ textAlign: 'left', width: '100%' }}>
+                    <strong>✦ Gợi ý dành cho bạn</strong>
+                    <p style={{ margin: '0.3rem 0 0', fontSize: '0.8rem' }}>
+                      Studex chấm điểm khớp theo 7 trọng số (Chi phí 30%, Ghi chú 20%, Độ mới 15%,
+                      Địa điểm 15%, Lịch rảnh 10%, Gáy 5%, Phiên bản 5%).
+                    </p>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+
+          <div className="grid-cards">
+            {myDemands.map((dem) => (
+              <article key={dem.id} className="product-card">
+                <div className="badge-row">
+                  <span className="badge badge-blue">{dem.course_code}</span>
+                  <span className="badge badge-green">Đang tìm</span>
+                </div>
+                <strong className="product-title">{dem.title}</strong>
+                <div className="product-meta-line">
+                  Ngân sách: {Number(dem.budget_min).toLocaleString('vi-VN')} –{' '}
+                  {Number(dem.budget_max).toLocaleString('vi-VN')} đ
+                </div>
+                <div className="product-footer-row">
+                  <span className="badge badge-blue">{dem.match_count} gợi ý khớp</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

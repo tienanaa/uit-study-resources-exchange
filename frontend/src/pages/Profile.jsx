@@ -1,39 +1,597 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 
-const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+const HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+
+// Private class slots (BR-11: strictly hidden in public viewer mode)
+const PRIVATE_CLASSES = {
+  '0-08:00': 'Cơ sở dữ liệu',
+  '0-09:00': 'Cơ sở dữ liệu',
+  '0-10:00': 'Cơ sở dữ liệu',
+  '1-08:00': 'Lập trình Web',
+  '1-09:00': 'Lập trình Web',
+  '2-13:00': 'Mạng máy tính',
+  '2-14:00': 'Mạng máy tính',
+  '3-09:00': 'Tiếng Anh',
+  '3-10:00': 'Tiếng Anh',
+  '4-08:00': 'Công nghệ PM',
+  '4-09:00': 'Công nghệ PM',
+};
+
+const MEETUP_LOCATIONS = [
+  'Cổng UIT (ĐHQG-HCM)',
+  'Thư viện',
+  'Căn tin',
+  'KTX khu B ĐHQG',
+  'Chỗ khác, thỏa thuận',
+];
+
+const ORDERS = [
+  {
+    id: 'ord-1',
+    role: 'BUY',
+    status: 'PENDING',
+    statusLabel: 'Chờ xác nhận',
+    course: 'SS008',
+    title: 'Giáo trình Kinh tế chính trị Mác – Lênin',
+    price: 22000,
+    partner: 'Người bán: Minh Anh',
+    note: 'Chờ người bán xác nhận yêu cầu hẹn gặp.',
+    img: '/images/book-ktct.png',
+  },
+  {
+    id: 'ord-2',
+    role: 'BUY',
+    status: 'IN_PROGRESS',
+    statusLabel: 'Đang giao dịch',
+    course: 'SS008',
+    title: 'Combo giáo trình + tài liệu photo',
+    price: 45000,
+    partner: 'Người bán: Thu Hà',
+    note: 'Đã xác nhận, đang chờ giao nhận.',
+    img: '/images/book-pldc.png',
+  },
+  {
+    id: 'ord-3',
+    role: 'BUY',
+    status: 'COMPLETED',
+    statusLabel: 'Hoàn tất',
+    course: 'JP001',
+    title: 'Combo sách tiếng Nhật N5–N4',
+    price: 280000,
+    partner: 'Người bán: Hoài Nam',
+    note: 'Hai bên đã xác nhận giao nhận thành công.',
+    img: '/images/book-jp.png',
+  },
+  {
+    id: 'ord-4',
+    role: 'SELL',
+    status: 'PENDING',
+    statusLabel: 'Chờ xác nhận',
+    course: 'SS007',
+    title: 'Giáo trình Triết học Mác – Lênin',
+    price: 20000,
+    partner: 'Người mua: Thu Trang',
+    note: 'Thu Trang muốn hẹn trưa thứ 4 ở Cổng UIT, chờ bạn xác nhận.',
+    img: '/images/book-ktct.png',
+  },
+];
+
+const REVIEWS_RECEIVED = [
+  {
+    id: 'r1',
+    initials: 'TT',
+    name: 'Thanh Tâm',
+    meta: 'Người mua · 28/11/2026',
+    comment: 'Sách y như mô tả, highlight ít đúng như bạn ghi. Hẹn ở thư viện đúng giờ luôn.',
+    book: 'Giáo trình Giải tích 1',
+  },
+  {
+    id: 'r2',
+    initials: 'QB',
+    name: 'Quốc Bảo',
+    meta: 'Người mua · 15/11/2026',
+    comment: 'Bạn trả lời nhanh, có gửi thêm ảnh mấy trang có ghi chú. Giá ok.',
+    book: 'Giáo trình Kinh tế vi mô',
+  },
+  {
+    id: 'r3',
+    initials: 'YN',
+    name: 'Yến Nhi',
+    meta: 'Trao đổi sách · 03/11/2026',
+    comment: 'Đổi sách nhanh gọn, chỉ là bìa hơi cong hơn mình nghĩ một chút.',
+    book: 'Đổi: Tiếng Nhật sơ cấp 1',
+  },
+];
+
+const REVIEWS_GIVEN = [
+  {
+    id: 'rg1',
+    initials: 'HN',
+    name: 'Hoài Nam',
+    meta: 'Người bán · 06/12/2026',
+    comment: 'Combo đủ cuốn, sách sạch. Bạn còn tặng thêm file nghe.',
+    book: 'Combo sách tiếng Nhật N5–N4',
+  },
+  {
+    id: 'rg2',
+    initials: 'ĐT',
+    name: 'Đoàn Thuyên',
+    meta: 'Người bán · 20/11/2026',
+    comment: 'Sách đúng mô tả nhưng phải dời lịch hẹn một lần.',
+    book: 'Giáo trình Cấu trúc dữ liệu',
+  },
+];
 
 export default function Profile() {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState('availability');
   const [previewPublic, setPreviewPublic] = useState(false);
+
+  // Personal info state
+  const [fullName, setFullName] = useState(user?.fullName || 'Anh Kỳ');
+  const [major, setMajor] = useState('Truyền thông Đa phương tiện');
+  const [savedNotice, setSavedNotice] = useState('');
+
+  // Interactive free slots (BR-11)
+  const [freeSlots, setFreeSlots] = useState(['0-11:00', '0-12:00', '4-17:00']);
+  const [selectedLocations, setSelectedLocations] = useState(['Cổng UIT (ĐHQG-HCM)', 'Thư viện']);
+
+  // Orders filter state
+  const [orderRole, setOrderRole] = useState('ALL');
+  const [orderStatus, setOrderStatus] = useState('ALL');
+
+  function toggleFreeSlot(slotKey) {
+    if (previewPublic || PRIVATE_CLASSES[slotKey]) return;
+    setFreeSlots((prev) =>
+      prev.includes(slotKey) ? prev.filter((k) => k !== slotKey) : [...prev, slotKey]
+    );
+  }
+
+  function toggleLocation(loc) {
+    setSelectedLocations((prev) =>
+      prev.includes(loc) ? prev.filter((l) => l !== loc) : [...prev, loc]
+    );
+  }
+
+  function handleLogout() {
+    signOut();
+    navigate('/');
+  }
+
+  const filteredOrders = ORDERS.filter((o) => {
+    if (orderRole !== 'ALL' && o.role !== orderRole) return false;
+    if (orderStatus !== 'ALL' && o.status !== orderStatus) return false;
+    return true;
+  });
 
   return (
     <section className="form-grid">
-      <h1 style={{ margin: 0 }}>Hồ sơ &amp; Lịch rảnh giao nhận</h1>
-      <div className="card form-grid">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <strong>Thiết lập khung giờ rảnh giữa các tiết học (BR-11)</strong>
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <Link to="/products">Trang chủ</Link>
+        <span>›</span>
+        <span>Tài khoản</span>
+        <span>›</span>
+        <strong>Hồ sơ của tôi</strong>
+      </nav>
+
+      {/* Profile Header Summary Card (Figma 254:407 / 1041:6992) */}
+      <div
+        className="card"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '1.5rem',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div
+            className="avatar-circle"
+            style={{ width: 88, height: 88, fontSize: '1.85rem', borderWidth: 3 }}
+          >
+            {user?.initials || 'AK'}
+          </div>
+          <div style={{ display: 'grid', gap: '0.3rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <h1 style={{ margin: 0, fontSize: '1.55rem', color: 'var(--color-dark-bg)' }}>
+                {fullName}
+              </h1>
+              <span className="badge badge-green">✓ Đã xác thực email SV</span>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              Sinh viên UIT · Ngành {major} · Tham gia 03/2020
+            </p>
+            <div style={{ fontSize: '0.86rem', color: '#d97706', fontWeight: 600 }}>
+              ★★★★★ <span className="muted">4,9/5 · 15 đánh giá</span>
+            </div>
+            <div className="stat-tiles">
+              <div className="stat-tile">
+                <strong>9</strong>
+                <span>Sách đã chuyển</span>
+              </div>
+              <div className="stat-tile">
+                <strong>6</strong>
+                <span>Sách đã nhận</span>
+              </div>
+              <div className="stat-tile">
+                <strong>3</strong>
+                <span>Lượt đổi sách</span>
+              </div>
+              <div className="stat-tile">
+                <strong>100%</strong>
+                <span>Đúng hẹn</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 195 }}>
+          <Link to="/my-products" className="btn btn-blue">
+            Xem quầy của tôi
+          </Link>
           <button
             type="button"
-            className="btn btn-outline"
+            className="btn btn-outline-blue"
+            onClick={() => setActiveTab('info')}
+          >
+            Chỉnh sửa hồ sơ
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-blue"
             onClick={() => setPreviewPublic((prev) => !prev)}
           >
-            {previewPublic ? 'Quay lại chế độ chỉnh sửa' : 'Xem trước người mua sẽ thấy'}
+            {previewPublic ? 'Tắt chế độ người xem' : 'Bật chế độ người xem'}
+          </button>
+          <button type="button" className="btn btn-outline" onClick={handleLogout}>
+            Đăng xuất
           </button>
         </div>
+      </div>
 
-        <p className="muted" style={{ margin: 0 }}>
-          {previewPublic
-            ? 'Chế độ công khai: Chỉ hiển thị các khung giờ rảnh màu xanh và điểm hẹn ưu tiên (Sảnh tòa C, Thư viện UIT). Lịch học cá nhân được ẩn hoàn toàn.'
-            : 'Các tiết học cá nhân (PRIVATE_CLASS) chỉ hiển thị nội bộ cho bạn và không bao giờ trả ra API công khai.'}
-        </p>
+      {/* 4-Tab Bar matching Figma */}
+      <div className="profile-tabs-card">
+        {[
+          { key: 'info', label: 'Thông tin cá nhân' },
+          { key: 'availability', label: 'Thời gian rảnh' },
+          { key: 'orders', label: 'Đơn giao dịch' },
+          { key: 'reviews', label: 'Đánh giá' },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`profile-tab-btn${activeTab === tab.key ? ' active' : ''}`}
+            onClick={() => setActiveTab(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-        <div className="badge-row">
-          {DAYS.map((day) => (
-            <span key={day} className="badge badge-green">
-              {day}: 09:30 – 10:00 (Rảnh)
-            </span>
+      {/* TAB 1: Thông tin cá nhân (Figma 1041:6992) */}
+      {activeTab === 'info' && (
+        <div className="card form-grid">
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Thông tin cá nhân</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+            <div className="form-field">
+              <label htmlFor="pf-name">Họ và tên</label>
+              <input
+                id="pf-name"
+                className="input"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="pf-major">Ngành học</label>
+              <input
+                id="pf-major"
+                className="input"
+                value={major}
+                onChange={(e) => setMajor(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <h3 style={{ margin: '0.5rem 0 0', fontSize: '1rem' }}>Thông tin tài khoản</h3>
+          <div className="form-grid" style={{ gap: '0.6rem', fontSize: '0.88rem' }}>
+            <div>
+              <div className="muted">Email sinh viên</div>
+              <strong>2403****@gm.uit.edu.vn</strong>
+            </div>
+            <div>
+              <div className="muted">MSSV</div>
+              <strong>2403****</strong>
+            </div>
+            <div>
+              <div className="muted">Số điện thoại</div>
+              <strong>Chỉ hiện khi đã hẹn gặp</strong>
+            </div>
+          </div>
+
+          <p className="muted" style={{ margin: 0, fontSize: '0.8rem' }}>
+            Email, MSSV và số điện thoại là thông tin riêng tư. Người khác chỉ xem được thông tin
+            công khai trong hồ sơ.
+          </p>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.75rem' }}>
+            {savedNotice && <span className="badge badge-green">{savedNotice}</span>}
+            <button
+              type="button"
+              className="btn btn-blue"
+              onClick={() => setSavedNotice('Đã lưu thay đổi!')}
+            >
+              Lưu thay đổi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: Thời gian rảnh (Figma 254:407 + 1458:3307) */}
+      {activeTab === 'availability' && (
+        <div className="form-grid">
+          <div className="card form-grid">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Thời gian có thể giao nhận sách</h2>
+                <p className="muted" style={{ margin: '0.2rem 0 0', fontSize: '0.82rem' }}>
+                  {previewPublic
+                    ? 'Chế độ người xem (BR-11): Lịch học cá nhân màu xám đã được ẩn hoàn toàn, chỉ hiện các ô xanh rảnh.'
+                    : 'Bấm vào các ô trống để chọn/bỏ khung giờ rảnh (màu xanh). Ô xám là lịch học cá nhân chỉ bạn thấy.'}
+                </p>
+              </div>
+              <span className="badge badge-blue">Học kỳ 1 · 2026–2027</span>
+            </div>
+
+            <div className="schedule-grid-wrap">
+              <table className="schedule-grid">
+                <thead>
+                  <tr>
+                    <th>Giờ</th>
+                    {DAYS.map((day) => (
+                      <th key={day}>{day}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {HOURS.map((hour) => (
+                    <tr key={hour}>
+                      <td style={{ fontWeight: 600, background: '#f8fafc' }}>{hour}</td>
+                      {DAYS.map((day, dIdx) => {
+                        const key = `${dIdx}-${hour}`;
+                        const privateClass = PRIVATE_CLASSES[key];
+                        const isFree = freeSlots.includes(key);
+
+                        if (privateClass && !previewPublic) {
+                          return (
+                            <td key={key} className="slot-private">
+                              {privateClass}
+                            </td>
+                          );
+                        }
+                        return (
+                          <td
+                            key={key}
+                            className={`slot-cell${isFree ? ' slot-free' : ''}`}
+                            onClick={() => toggleFreeSlot(key)}
+                            title={isFree ? 'Khung giờ rảnh công khai' : 'Bấm để chọn khung rảnh'}
+                          >
+                            {isFree ? 'Rảnh' : ''}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <span className="muted" style={{ fontSize: '0.8rem' }}>
+                Xanh: có thể giao nhận ({freeSlots.length} khung) · Xám: có lịch học (ẩn với người mua) · Trắng: chưa chọn
+              </span>
+              <button
+                type="button"
+                className="btn btn-outline-blue"
+                onClick={() => setPreviewPublic((prev) => !prev)}
+              >
+                {previewPublic ? 'Quay lại chỉnh sửa' : 'Xem trước người mua thấy'}
+              </button>
+            </div>
+          </div>
+
+          <div className="card form-grid">
+            <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Điểm hẹn ưu tiên</h3>
+            <div className="option-pills">
+              {MEETUP_LOCATIONS.map((loc) => {
+                const active = selectedLocations.includes(loc);
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    className={`option-pill${active ? ' active' : ''}`}
+                    onClick={() => toggleLocation(loc)}
+                  >
+                    {active ? `✓ ${loc}` : loc}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: Đơn giao dịch (Figma 1041:7311) */}
+      {activeTab === 'orders' && (
+        <div className="card form-grid">
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Đơn giao dịch</h2>
+
+          <div className="pill-filters" style={{ marginBottom: 0 }}>
+            {[
+              { key: 'ALL', label: 'Tất cả' },
+              { key: 'BUY', label: 'Đơn mua' },
+              { key: 'SELL', label: 'Đơn bán' },
+            ].map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`pill-btn${orderRole === f.key ? ' active' : ''}`}
+                onClick={() => setOrderRole(f.key)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="pill-filters" style={{ marginBottom: '0.5rem' }}>
+            {[
+              { key: 'ALL', label: 'Tất cả' },
+              { key: 'PENDING', label: 'Chờ xác nhận' },
+              { key: 'IN_PROGRESS', label: 'Đang giao dịch' },
+              { key: 'COMPLETED', label: 'Hoàn tất' },
+            ].map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`pill-btn${orderStatus === f.key ? ' active' : ''}`}
+                onClick={() => setOrderStatus(f.key)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid-cards">
+            {filteredOrders.map((ord) => (
+              <article key={ord.id} className="product-card">
+                <div className="product-thumb" style={{ padding: 0 }}>
+                  <img
+                    src={ord.img}
+                    alt={ord.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <span
+                    className={`badge badge-pill thumb-badge-tl ${
+                      ord.status === 'IN_PROGRESS'
+                        ? 'badge-orange'
+                        : ord.status === 'PENDING'
+                          ? 'badge-green'
+                          : ''
+                    }`}
+                  >
+                    {ord.statusLabel}
+                  </span>
+                </div>
+                <div className="badge-row">
+                  <span className="badge badge-blue">{ord.course}</span>
+                  <span className="product-meta-line">Sách giáo trình</span>
+                </div>
+                <strong className="product-title">{ord.title}</strong>
+                <div className="product-footer-row">
+                  <span className="product-meta-line">Gáy nguyên vẹn</span>
+                  <span className="price-text">{ord.price.toLocaleString('vi-VN')} đ</span>
+                </div>
+                <Link to="/messages" className="btn btn-outline-blue" style={{ width: '100%' }}>
+                  Nhắn tin
+                </Link>
+                <div className="badge-row" style={{ marginTop: '0.2rem' }}>
+                  <span className={`badge ${ord.role === 'BUY' ? 'badge-blue' : 'badge-orange'}`}>
+                    {ord.role === 'BUY' ? 'Mua' : 'Bán'}
+                  </span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>{ord.partner}</span>
+                </div>
+                <p className="muted" style={{ margin: 0, fontSize: '0.76rem' }}>
+                  {ord.note}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: Đánh giá (Figma 1445:3282) */}
+      {activeTab === 'reviews' && (
+        <div className="card form-grid">
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Đánh giá về tôi</h2>
+
+          <div className="rating-summary-box">
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--color-dark-bg)' }}>
+                4,9
+              </div>
+              <div style={{ color: '#f59e0b' }}>★★★★★</div>
+              <div className="muted" style={{ fontSize: '0.78rem' }}>
+                15 đánh giá
+              </div>
+            </div>
+
+            <div className="form-grid" style={{ gap: '0.35rem' }}>
+              {[
+                { star: 5, count: 13, pct: 87 },
+                { star: 4, count: 2, pct: 13 },
+                { star: 3, count: 0, pct: 0 },
+                { star: 2, count: 0, pct: 0 },
+                { star: 1, count: 0, pct: 0 },
+              ].map((row) => (
+                <div className="rating-bar-row" key={row.star}>
+                  <span>{row.star} ★</span>
+                  <div className="rating-bar-track">
+                    <div className="rating-bar-fill" style={{ width: `${row.pct}%` }} />
+                  </div>
+                  <span>{row.count}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="badge-row">
+              <span className="badge badge-blue">Đúng mô tả (12)</span>
+              <span className="badge badge-blue">Hẹn đúng giờ (10)</span>
+              <span className="badge badge-blue">Giá hợp lý (8)</span>
+            </div>
+          </div>
+
+          {REVIEWS_RECEIVED.map((rev) => (
+            <div className="qa-item" key={rev.id}>
+              <span className="avatar-circle" style={{ width: 34, height: 34, fontSize: '0.76rem' }}>
+                {rev.initials}
+              </span>
+              <div>
+                <strong>{rev.name}</strong>{' '}
+                <span className="muted" style={{ fontSize: '0.78rem' }}>
+                  {rev.meta}
+                </span>
+                <div style={{ color: '#f59e0b', fontSize: '0.82rem' }}>★★★★★</div>
+                <p style={{ margin: '0.2rem 0 0.35rem', fontSize: '0.88rem' }}>{rev.comment}</p>
+                <span className="badge">{rev.book}</span>
+              </div>
+            </div>
+          ))}
+
+          <h3 style={{ margin: '0.5rem 0 0', fontSize: '1.05rem' }}>Tôi đã đánh giá</h3>
+          {REVIEWS_GIVEN.map((rev) => (
+            <div className="qa-item" key={rev.id}>
+              <span className="avatar-circle" style={{ width: 34, height: 34, fontSize: '0.76rem' }}>
+                {rev.initials}
+              </span>
+              <div>
+                <strong>{rev.name}</strong>{' '}
+                <span className="muted" style={{ fontSize: '0.78rem' }}>
+                  {rev.meta}
+                </span>
+                <div style={{ color: '#f59e0b', fontSize: '0.82rem' }}>★★★★★</div>
+                <p style={{ margin: '0.2rem 0 0.35rem', fontSize: '0.88rem' }}>{rev.comment}</p>
+                <span className="badge">{rev.book}</span>
+              </div>
+            </div>
           ))}
         </div>
-      </div>
+      )}
     </section>
   );
 }

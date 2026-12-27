@@ -100,4 +100,4 @@ Frontend mặc định chạy tại `http://localhost:5173`. *(Nếu chưa cấu
 ## 6. Tài liệu liên quan
 - **PRD / BA Spec:** [docs/studex_uit_ba_prd.md](docs/studex_uit_ba_prd.md)
 - **Kiến trúc hệ thống (ERD & API):** [docs/studex_uit_system_architecture.md](docs/studex_uit_system_architecture.md)
-- **Thiết kế giao diện (Figma):** [Figma Prototype — Studex UIT](https://www.figma.com/design/702XgPkrGrPfCD57byEwMa/ie310?node-id=199-390)
+
