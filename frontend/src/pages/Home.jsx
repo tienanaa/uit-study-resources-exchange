@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
+import { MatchBreakdownModal } from '../components/AlertOverlays';
+import { RECOMMENDED_MATCHES } from '../data/notificationsData';
+import { useAuth } from '../context/useAuth';
 import { fetchListings } from '../services/api';
 
 const NEWNESS_OPTIONS = ['Mới 100%', 'Mới 90-99%', 'Mới 70-89%', 'Dưới 70%'];
 const NOTES_OPTIONS = ['Không ghi chú', 'Ít đánh dấu', 'Nhiều ghi chú'];
 
 export default function Home() {
+  const { isLoggedIn, openAuthPrompt } = useAuth();
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
   const [rawItems, setRawItems] = useState([]);
   const [showInfoStrip, setShowInfoStrip] = useState(true);
+  const [selectedMatchItem, setSelectedMatchItem] = useState(null);
   const [category, setCategory] = useState('');
   const [courseQuery, setCourseQuery] = useState('');
   const [selectedNewness, setSelectedNewness] = useState([]);
@@ -88,7 +93,20 @@ export default function Home() {
     <section className="catalog-layout">
       {/* Left Sidebar matching Figma Danh sách sản phẩm */}
       <aside className="filter-sidebar">
-        <Link to="/my-products?tab=sell" className="btn btn-blue" style={{ width: '100%' }}>
+        <Link
+          to="/my-products?tab=sell"
+          className="btn btn-blue"
+          style={{ width: '100%' }}
+          onClick={(e) => {
+            if (!isLoggedIn) {
+              e.preventDefault();
+              openAuthPrompt(
+                '/my-products?tab=sell',
+                'Vui lòng đăng nhập tài khoản Studex UIT để đăng bài bán hoặc lưu nhu cầu tìm sách của bạn.'
+              );
+            }
+          }}
+        >
           + Bán / Tìm sách
         </Link>
 
@@ -270,10 +288,143 @@ export default function Home() {
             <strong>Nhu cầu mua</strong> để lưu yêu cầu — Studex sẽ tự động gợi ý khi có người đăng
             bán khớp với bạn.
           </p>
-          <Link to="/my-products?tab=demands&action=create" className="btn btn-primary">
+          <Link
+            to="/my-products?tab=demands&action=create"
+            className="btn btn-primary"
+            onClick={(e) => {
+              if (!isLoggedIn) {
+                e.preventDefault();
+                openAuthPrompt(
+                  '/my-products?tab=demands&action=create',
+                  'Vui lòng đăng nhập tài khoản Studex UIT để đăng bài bán hoặc lưu nhu cầu tìm sách của bạn.'
+                );
+              }
+            }}
+          >
             Đăng nhu cầu tìm mua →
           </Link>
         </div>
+
+        {/* Recommended For You Section (Figma Image 1 & 2 — BR-07 Weighted Matching) */}
+        <div className="recommend-box" id="goi-y-nhu-cau">
+          <div className="recommend-head">
+            <div>
+              <div className="recommend-title-row">
+                <h2 className="recommend-heading">GỢI Ý THEO NHU CẦU CỦA BẠN 💡</h2>
+                <span className="recommend-best-pill">⚡ Khớp 95%</span>
+              </div>
+              <p className="muted" style={{ margin: '0.2rem 0 0', fontSize: '0.82rem' }}>
+                Hệ thống tự động lọc ra các bài đăng phù hợp với nhu cầu của bạn
+              </p>
+            </div>
+            <Link
+              to="/my-products?tab=demands"
+              className="recommend-view-all"
+              onClick={(e) => {
+                if (!isLoggedIn) {
+                  e.preventDefault();
+                  openAuthPrompt(
+                    '/my-products?tab=demands',
+                    'Vui lòng đăng nhập tài khoản Studex UIT để xem toàn bộ nhu cầu tìm sách của bạn.'
+                  );
+                }
+              }}
+            >
+              Xem toàn bộ &gt;
+            </Link>
+          </div>
+
+          <div className="recommend-subbar">
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="recommend-active-demand">
+                SS007 - Triết học Mác–Lênin (&lt;28k) · 4 bài
+              </span>
+              <span className="muted" style={{ fontSize: '0.8rem' }}>
+                Xem tất cả nhu cầu (1)
+              </span>
+            </div>
+            <span className="muted" style={{ fontSize: '0.76rem' }}>
+              Bấm vào ⓘ trên từng thẻ để đóng/mở bảng tiêu chí
+            </span>
+          </div>
+
+          <div className="recommend-grid">
+            {RECOMMENDED_MATCHES.map((rec) => (
+              <article
+                key={rec.id}
+                className={`recommend-card${rec.isBestMatch ? ' best-match' : ''}`}
+              >
+                {rec.isBestMatch && (
+                  <button
+                    type="button"
+                    className="best-match-ribbon"
+                    onClick={() => setSelectedMatchItem(rec)}
+                  >
+                    ✦ Phù hợp nhất - {rec.score}% ⓘ
+                  </button>
+                )}
+
+                <div className="recommend-thumb">
+                  <img src={rec.cover_image} alt={rec.title} />
+                  {!rec.isBestMatch && (
+                    <button
+                      type="button"
+                      className={`match-score-badge${rec.score < 80 ? ' warn' : ''}`}
+                      onClick={() => setSelectedMatchItem(rec)}
+                    >
+                      Khớp {rec.score}% ⓘ
+                    </button>
+                  )}
+                  {rec.isTwoWayExchange && (
+                    <span className="badge badge-pill badge-green thumb-badge-tr">
+                      ⇄ Đổi sách
+                    </span>
+                  )}
+                </div>
+
+                <div className="badge-row">
+                  <span className="badge badge-blue">{rec.course_code}</span>
+                  <span className="product-meta-line">{rec.category_name}</span>
+                </div>
+
+                <strong className="product-title">{rec.title}</strong>
+
+                <div className="badge-row">
+                  {rec.chips.map((ch) => (
+                    <span
+                      key={ch.text}
+                      className={`match-chip ${ch.type === 'good' ? 'match-chip-good' : 'match-chip-warn'}`}
+                    >
+                      {ch.text}
+                    </span>
+                  ))}
+                </div>
+
+                {rec.isTwoWayExchange && (
+                  <div className="two-way-exchange-pill">
+                    ⇄ Cần đổi: {rec.exchangeCourse} (Bạn đang có ✓)
+                  </div>
+                )}
+
+                <div className="product-footer-row">
+                  <span className="price-text">{rec.price.toLocaleString('vi-VN')} đ</span>
+                  <Link
+                    to={`/products/${rec.id}`}
+                    className="btn btn-outline"
+                    style={{ minHeight: 30, padding: '0.2rem 0.65rem', fontSize: '0.76rem' }}
+                  >
+                    Xem chi tiết
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <MatchBreakdownModal
+          item={selectedMatchItem}
+          onClose={() => setSelectedMatchItem(null)}
+        />
 
         {showInfoStrip && (
           <div className="status-strip">

@@ -865,6 +865,7 @@ export function ChatPanel({ isExpanded, onToggleExpand, onClose }) {
 }
 
 export default function ChatWidget() {
+  const { isLoggedIn, openAuthPrompt } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -887,7 +888,16 @@ export default function ChatWidget() {
         <button
           type="button"
           className="floating-chat-btn"
-          onClick={() => setIsOpen(true)}
+          onClick={() => {
+            if (!isLoggedIn) {
+              openAuthPrompt(
+                '/messages',
+                'Vui lòng đăng nhập tài khoản Studex UIT để nhắn tin và hẹn nhận sách tại trường.'
+              );
+              return;
+            }
+            setIsOpen(true);
+          }}
           title="Mở khung chat"
           aria-label="Mở khung chat"
         >

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import ProductCard from './ProductCard';
+import { ScheduleModal } from './ScheduleBoard';
+import { formatBlocksSummary, loadMySchedule, saveMySchedule } from './scheduleUtils';
 import { createListing } from '../services/api';
 
 const LISTING_TYPES = [
@@ -64,6 +65,8 @@ export default function Composer({ onCreated, onCancel }) {
   const [meetupPoint, setMeetupPoint] = useState('Cổng A');
   const [extraNote, setExtraNote] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [schedule, setSchedule] = useState(() => loadMySchedule());
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
 
   const activeCategory = PARENT_CATEGORIES.find((c) => c.key === templateKey) || PARENT_CATEGORIES[0];
 
@@ -291,9 +294,86 @@ export default function Composer({ onCreated, onCancel }) {
                     ⓘ Xem cơ sở gợi ý giá
                   </button>
                   {showPriceBasis && (
-                    <div className="info-box-soft" style={{ marginTop: '0.45rem', fontSize: '0.76rem' }}>
-                      Tính Thấp nhất – Trung vị – Cao nhất từ giao dịch hoàn tất trong 90 ngày gần
-                      nhất cùng mã môn &amp; độ mới.
+                    <div className="chat-modal-backdrop" onClick={() => setShowPriceBasis(false)}>
+                      <div className="price-basis-outer" onClick={(e) => e.stopPropagation()}>
+                        <div className="price-basis-card">
+                          <div className="price-basis-head">
+                            <div>
+                              <div className="price-basis-eyebrow">✦ Gợi ý giá từ Studex</div>
+                              <h3 className="price-basis-title">Studex gợi ý giá như thế nào?</h3>
+                            </div>
+                            <button
+                              type="button"
+                              className="price-basis-close"
+                              onClick={() => setShowPriceBasis(false)}
+                              aria-label="Đóng"
+                            >
+                              ✕
+                            </button>
+                          </div>
+
+                          <div className="price-basis-body">
+                            <p style={{ margin: 0, fontSize: '0.88rem', color: '#334155' }}>
+                              Studex tham khảo giá của <strong>12 giáo trình</strong> cùng môn đã bán
+                              trong <strong>3 tháng gần đây</strong>. Các cuốn này có độ mới, tình
+                              trạng gáy và mức độ ghi chú tương tự sách của bạn.
+                            </p>
+
+                            <div className="price-basis-course-box">
+                              <strong>
+                                {courseCode || 'SS008'} · {title || 'Kinh tế chính trị Mác – Lênin'}
+                              </strong>
+                              <div className="muted" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
+                                Mới {conditionAttributes.newness || '90–99%'} ·{' '}
+                                {conditionAttributes.notes || 'Ít'} ghi chú · Gáy{' '}
+                                {(conditionAttributes.spine || 'Nguyên vẹn').toLowerCase()}
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <strong style={{ fontSize: '0.94rem' }}>Giá bán tham khảo</strong>
+                              <span className="muted" style={{ fontSize: '0.78rem' }}>
+                                Dữ liệu minh họa
+                              </span>
+                            </div>
+
+                            <div className="price-basis-tiles">
+                              {[
+                                { label: 'Thấp nhất', value: 26000, featured: false },
+                                { label: 'Trung vị', value: 33000, featured: true },
+                                { label: 'Cao nhất', value: 40000, featured: false },
+                              ].map((tier) => (
+                                <button
+                                  key={tier.label}
+                                  type="button"
+                                  className={`price-tier-tile${tier.featured ? ' featured' : ''}`}
+                                  onClick={() => {
+                                    setPrice(String(tier.value));
+                                    setShowPriceBasis(false);
+                                  }}
+                                >
+                                  <span>{tier.label}</span>
+                                  <strong>{tier.value.toLocaleString('vi-VN')} đ</strong>
+                                </button>
+                              ))}
+                            </div>
+
+                            <p className="muted" style={{ margin: 0, fontSize: '0.82rem' }}>
+                              33.000 đ là mức ở giữa khi xếp giá từ thấp đến cao. Bạn có thể chọn
+                              một trong ba mức hoặc nhập giá riêng.
+                            </p>
+
+                            <button
+                              type="button"
+                              className="btn btn-blue"
+                              style={{ width: '100%', minHeight: 44 }}
+                              onClick={() => setShowPriceBasis(false)}
+                            >
+                              Đã hiểu
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -313,11 +393,16 @@ export default function Composer({ onCreated, onCancel }) {
             <span className="step-num-pill">4</span> Lịch có mặt ở trường <span className="muted">(tùy chọn)</span>
           </h3>
           <div>
-            <Link to="/profile" className="btn btn-outline" style={{ marginBottom: '0.5rem' }}>
+            <button
+              type="button"
+              className="btn btn-outline-blue"
+              style={{ marginBottom: '0.5rem' }}
+              onClick={() => setShowScheduleModal(true)}
+            >
               Xem và chỉnh sửa lịch
-            </Link>
+            </button>
             <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-blue)' }}>
-              Thứ 2 · 11:30–13:00 | Thứ 6 · 17:00–18:00
+              {formatBlocksSummary(schedule.freeBlocks)}
             </div>
           </div>
           <div className="form-field">
@@ -336,6 +421,26 @@ export default function Composer({ onCreated, onCancel }) {
             </div>
           </div>
         </div>
+
+        {showScheduleModal && (
+          <ScheduleModal
+            title="Chọn lịch có mặt ở trường"
+            subtitle="Đồng bộ lịch học và kéo chọn các khung giờ rảnh để người mua hẹn nhận sách."
+            isSynced={schedule.isSynced}
+            onToggleSync={() =>
+              setSchedule((prev) => ({ ...prev, isSynced: !prev.isSynced }))
+            }
+            freeBlocks={schedule.freeBlocks}
+            onChangeFreeBlocks={(nextBlocks) =>
+              setSchedule((prev) => ({ ...prev, freeBlocks: nextBlocks }))
+            }
+            onClose={() => setShowScheduleModal(false)}
+            onSave={() => {
+              saveMySchedule(schedule);
+              setShowScheduleModal(false);
+            }}
+          />
+        )}
 
         {/* Step 5 */}
         <div className="card form-grid">

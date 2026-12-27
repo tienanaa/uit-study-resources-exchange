@@ -1,6 +1,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 
-// Sample fallback listings aligned with Figma & UIT courses before Supabase is connected
+// Diverse UIT student sellers & their public free slots (BR-11: only FREE_PUBLIC exposed)
 export const SAMPLE_LISTINGS = [
   {
     id: 'demo-1',
@@ -17,7 +17,20 @@ export const SAMPLE_LISTINGS = [
       spine: 'Gáy nguyên vẹn',
       edition: 'NXB Chính trị Quốc gia 2023',
     },
-    seller: { full_name: 'Anh Kỳ', avg_rating: 4.9, review_count: 15 },
+    seller: {
+      id: 'u-minhanh',
+      full_name: 'Minh Anh',
+      initials: 'MA',
+      major: 'Hệ thống Thông tin',
+      avg_rating: 4.8,
+      review_count: 12,
+      meetup_location: 'Cổng A UIT (ĐHQG-HCM)',
+      public_free_blocks: [
+        { id: 'ma1', day: 0, start: 11.5, end: 13 },
+        { id: 'ma2', day: 2, start: 11.5, end: 13 },
+        { id: 'ma3', day: 4, start: 16.5, end: 18 },
+      ],
+    },
   },
   {
     id: 'demo-2',
@@ -35,7 +48,19 @@ export const SAMPLE_LISTINGS = [
       extra2: 'Slide in màu',
       spine: 'Gáy nguyên vẹn',
     },
-    seller: { full_name: 'Trần Thảo Vy', avg_rating: 5.0, review_count: 8 },
+    seller: {
+      id: 'u-thaovy',
+      full_name: 'Trần Thảo Vy',
+      initials: 'TV',
+      major: 'Kỹ thuật Phần mềm',
+      avg_rating: 5.0,
+      review_count: 8,
+      meetup_location: 'Thư viện UIT',
+      public_free_blocks: [
+        { id: 'tv1', day: 1, start: 10, end: 11.5 },
+        { id: 'tv2', day: 3, start: 14, end: 16 },
+      ],
+    },
   },
   {
     id: 'demo-3',
@@ -52,7 +77,19 @@ export const SAMPLE_LISTINGS = [
       notes: 'Ít đánh dấu',
       spine: 'Gáy nguyên vẹn',
     },
-    seller: { full_name: 'Phạm Gia Huy', avg_rating: 4.8, review_count: 9 },
+    seller: {
+      id: 'u-giahuy',
+      full_name: 'Phạm Gia Huy',
+      initials: 'GH',
+      major: 'Khoa học Máy tính',
+      avg_rating: 4.8,
+      review_count: 9,
+      meetup_location: 'Sảnh tòa C UIT',
+      public_free_blocks: [
+        { id: 'gh1', day: 0, start: 15, end: 17 },
+        { id: 'gh2', day: 4, start: 11.5, end: 13 },
+      ],
+    },
   },
   {
     id: 'demo-4',
@@ -68,7 +105,19 @@ export const SAMPLE_LISTINGS = [
       notes: 'Ít đánh dấu',
       spine: 'Rõ nét · Cong mép tài liệu',
     },
-    seller: { full_name: 'Lê Hoàng Nam', avg_rating: 4.8, review_count: 5 },
+    seller: {
+      id: 'u-hoangnam',
+      full_name: 'Lê Hoàng Nam',
+      initials: 'HN',
+      major: 'An toàn Thông tin',
+      avg_rating: 4.9,
+      review_count: 5,
+      meetup_location: 'Căn tin UIT',
+      public_free_blocks: [
+        { id: 'hn1', day: 1, start: 11.5, end: 12.5 },
+        { id: 'hn2', day: 5, start: 9, end: 11 },
+      ],
+    },
   },
   {
     id: 'demo-5',
@@ -84,7 +133,19 @@ export const SAMPLE_LISTINGS = [
       notes: 'Ít đánh dấu',
       spine: 'Gáy nguyên vẹn',
     },
-    seller: { full_name: 'Nguyễn Minh Quân', avg_rating: 4.9, review_count: 12 },
+    seller: {
+      id: 'u-minhquan',
+      full_name: 'Nguyễn Minh Quân',
+      initials: 'MQ',
+      major: 'Công nghệ Thông tin Việt-Nhật',
+      avg_rating: 4.9,
+      review_count: 14,
+      meetup_location: 'KTX khu B ĐHQG',
+      public_free_blocks: [
+        { id: 'mq1', day: 2, start: 16, end: 18 },
+        { id: 'mq2', day: 6, start: 9, end: 11 },
+      ],
+    },
   },
   {
     id: 'demo-6',
@@ -93,14 +154,26 @@ export const SAMPLE_LISTINGS = [
     title: 'Slide in màu Cấu trúc Dữ liệu & Giải thuật + Đề cuối kỳ',
     listing_type: 'SELL',
     price: 30000,
-    status: 'RESERVED',
+    status: 'AVAILABLE',
     cover_image: '/images/book-pldc.png',
     condition_attributes: {
       newness: 'Mới 100%',
       notes: 'Không ghi chú',
       spine: 'Gáy nguyên vẹn',
     },
-    seller: { full_name: 'Anh Kỳ', avg_rating: 4.9, review_count: 15 },
+    seller: {
+      id: 'u-nhatlinh',
+      full_name: 'Đỗ Nhật Linh',
+      initials: 'NL',
+      major: 'Trí tuệ Nhân tạo',
+      avg_rating: 4.7,
+      review_count: 6,
+      meetup_location: 'Thư viện UIT',
+      public_free_blocks: [
+        { id: 'nl1', day: 3, start: 11.5, end: 13 },
+        { id: 'nl2', day: 4, start: 13.5, end: 15 },
+      ],
+    },
   },
 ];
 

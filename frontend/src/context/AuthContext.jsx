@@ -23,6 +23,9 @@ export function AuthProvider({ children }) {
     }
   });
 
+  // Global Figma "Overlay - Yêu cầu đăng nhập" state
+  const [authPrompt, setAuthPrompt] = useState(null); // { redirectTo, description }
+
   function signIn(profile) {
     const fullName = profile?.fullName || 'Anh Kỳ';
     const nextUser = {
@@ -31,6 +34,7 @@ export function AuthProvider({ children }) {
       initials: getInitials(fullName),
     };
     setUser(nextUser);
+    setAuthPrompt(null);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
     } catch {
@@ -47,8 +51,29 @@ export function AuthProvider({ children }) {
     }
   }
 
+  function openAuthPrompt(
+    redirectTo = '/products',
+    description = 'Vui lòng đăng nhập tài khoản Studex UIT để đăng bài bán hoặc lưu nhu cầu tìm sách của bạn.'
+  ) {
+    setAuthPrompt({ redirectTo, description });
+  }
+
+  function closeAuthPrompt() {
+    setAuthPrompt(null);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, isLoggedIn: Boolean(user), signIn, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoggedIn: Boolean(user),
+        signIn,
+        signOut,
+        authPrompt,
+        openAuthPrompt,
+        closeAuthPrompt,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

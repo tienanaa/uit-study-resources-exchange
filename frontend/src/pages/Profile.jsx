@@ -1,37 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-
-const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const START_HOUR = 7;
-const END_HOUR = 19;
-const HOUR_MARKS = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
-const ROW_HEIGHT = 36; // px per hour
-
-// Private class blocks (BR-11: strictly hidden in public preview mode)
-const PRIVATE_CLASS_BLOCKS = [
-  { id: 'pc1', day: 0, start: 8, end: 11, title: 'Cơ sở dữ liệu', timeLabel: '08:00 – 11:00' },
-  { id: 'pc2', day: 1, start: 8, end: 10, title: 'Lập trình Web', timeLabel: '08:00 – 10:00' },
-  { id: 'pc3', day: 2, start: 13, end: 16, title: 'Mạng máy tính', timeLabel: '13:00 – 16:00' },
-  { id: 'pc4', day: 3, start: 9, end: 11, title: 'Tiếng Anh', timeLabel: '09:00 – 11:00' },
-  { id: 'pc5', day: 4, start: 8, end: 11, title: 'Công nghệ PM', timeLabel: '08:00 – 11:00' },
-];
-
-const INITIAL_FREE_BLOCKS = [
-  { id: 'fb1', day: 0, start: 11.5, end: 13 },
-  { id: 'fb2', day: 4, start: 17, end: 18 },
-];
+import { WeeklyScheduleBoard } from '../components/ScheduleBoard';
+import { loadMySchedule, saveMySchedule } from '../components/scheduleUtils';
 
 const INITIAL_EXTRA_SLOTS = [
   { id: 'ex1', day: 'Thứ 7', time: '08:00–10:00', location: 'Thư viện' },
   { id: 'ex2', day: 'Chủ nhật', time: '09:00–11:00', location: 'KTX khu B ĐHQG' },
 ];
-
-function formatHour(val) {
-  const h = Math.floor(val);
-  const m = Math.round((val - h) * 60);
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
 
 const MEETUP_LOCATIONS = [
   'Cổng UIT (ĐHQG-HCM)',
@@ -150,10 +126,8 @@ export default function Profile() {
   const [major, setMajor] = useState('Truyền thông Đa phương tiện');
   const [savedNotice, setSavedNotice] = useState('');
 
-  // Interactive drag-to-create range blocks (Figma 254:407 + 1458:3307 + BR-11)
-  const [freeBlocks, setFreeBlocks] = useState(INITIAL_FREE_BLOCKS);
-  const [isEditingSchedule, setIsEditingSchedule] = useState(true);
-  const [dragRange, setDragRange] = useState(null); // { day, anchor, current }
+  // Schedule state starts EMPTY until user clicks "Đồng bộ lịch học" and drags free blocks
+  const [schedule, setSchedule] = useState(() => loadMySchedule());
   const [scheduleSaved, setScheduleSaved] = useState(true);
   const [selectedLocations, setSelectedLocations] = useState(['Cổng UIT (ĐHQG-HCM)', 'Thư viện']);
   const [extraSlots, setExtraSlots] = useState(INITIAL_EXTRA_SLOTS);
@@ -168,50 +142,21 @@ export default function Profile() {
   const [orderRole, setOrderRole] = useState('ALL');
   const [orderStatus, setOrderStatus] = useState('ALL');
 
-  function snapHalfHour(clientY, colEl) {
-    const rect = colEl.getBoundingClientRect();
-    const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
-    const rawHour = START_HOUR + relY / ROW_HEIGHT;
-    return Math.round(rawHour * 2) / 2;
+  function handleToggleSync() {
+    setSchedule((prev) => {
+      const next = { ...prev, isSynced: !prev.isSynced };
+      saveMySchedule(next);
+      return next;
+    });
+    setScheduleSaved(false);
   }
 
-  function overlapsPrivate(day, start, end) {
-    return PRIVATE_CLASS_BLOCKS.some(
-      (pc) => pc.day === day && Math.max(pc.start, start) < Math.min(pc.end, end)
-    );
-  }
-
-  function handleColMouseDown(dayIdx, event) {
-    if (previewPublic || !isEditingSchedule) return;
-    if (event.target.closest('.cal-block')) return;
-    const snapped = snapHalfHour(event.clientY, event.currentTarget);
-    if (overlapsPrivate(dayIdx, snapped, snapped + 0.5)) return;
-    setDragRange({ day: dayIdx, anchor: snapped, current: Math.min(END_HOUR, snapped + 0.5) });
-  }
-
-  function handleColMouseMove(dayIdx, event) {
-    if (!dragRange || dragRange.day !== dayIdx) return;
-    const snapped = snapHalfHour(event.clientY, event.currentTarget);
-    setDragRange((prev) => (prev ? { ...prev, current: snapped } : null));
-  }
-
-  function finishDragRange() {
-    if (!dragRange) return;
-    const start = Math.min(dragRange.anchor, dragRange.current);
-    const end = Math.max(dragRange.anchor, dragRange.current);
-    if (end - start >= 0.5 && !overlapsPrivate(dragRange.day, start, end)) {
-      setFreeBlocks((prev) => [
-        ...prev,
-        { id: `fb-${Date.now()}`, day: dragRange.day, start, end },
-      ]);
-      setScheduleSaved(false);
-    }
-    setDragRange(null);
-  }
-
-  function removeFreeBlock(id) {
-    if (previewPublic) return;
-    setFreeBlocks((prev) => prev.filter((b) => b.id !== id));
+  function handleChangeFreeBlocks(nextBlocks) {
+    setSchedule((prev) => {
+      const next = { ...prev, freeBlocks: nextBlocks };
+      saveMySchedule(next);
+      return next;
+    });
     setScheduleSaved(false);
   }
 
@@ -420,140 +365,15 @@ export default function Profile() {
               <span className="badge badge-blue">Học kỳ 1 · 2026–2027</span>
             </div>
 
-            {/* Sync Timetable Bar (Figma 1662:5589) */}
-            <div className="sync-schedule-bar">
-              <div>
-                <strong style={{ fontSize: '0.9rem' }}>Đồng bộ với lịch học</strong>
-                <div className="muted" style={{ fontSize: '0.8rem' }}>
-                  Dùng chung lịch giao nhận với bài đăng bán và nhu cầu mua.
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn btn-outline-blue"
-                onClick={() => setIsEditingSchedule((prev) => !prev)}
-              >
-                {isEditingSchedule ? 'Đang chỉnh sửa lịch' : 'Chỉnh sửa lịch'}
-              </button>
-            </div>
+            <WeeklyScheduleBoard
+              isSynced={schedule.isSynced}
+              onToggleSync={handleToggleSync}
+              freeBlocks={schedule.freeBlocks}
+              onChangeFreeBlocks={handleChangeFreeBlocks}
+              previewPublic={previewPublic}
+            />
 
-            {/* Merged-Block Weekly Calendar 07:00 - 19:00 */}
-            <div
-              className="cal-wrap schedule-draggable"
-              onMouseUp={finishDragRange}
-              onMouseLeave={finishDragRange}
-            >
-              <div className="cal-header">
-                <div className="cal-time-col" />
-                {DAYS.map((day) => (
-                  <div key={day} className="cal-day-head">
-                    {day}
-                  </div>
-                ))}
-              </div>
-
-              <div className="cal-body">
-                <div className="cal-time-axis">
-                  {HOUR_MARKS.map((h) => (
-                    <div key={h} className="cal-time-label">
-                      {`${String(h).padStart(2, '0')}:00`}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="cal-days-grid">
-                  {DAYS.map((day, dayIdx) => {
-                    const dayPrivate = previewPublic
-                      ? []
-                      : PRIVATE_CLASS_BLOCKS.filter((b) => b.day === dayIdx);
-                    const dayFree = freeBlocks.filter((b) => b.day === dayIdx);
-                    const activeDrag = dragRange && dragRange.day === dayIdx ? dragRange : null;
-
-                    return (
-                      <div
-                        key={day}
-                        className="cal-day-col"
-                        style={{ height: (END_HOUR - START_HOUR) * ROW_HEIGHT }}
-                        onMouseDown={(e) => handleColMouseDown(dayIdx, e)}
-                        onMouseMove={(e) => handleColMouseMove(dayIdx, e)}
-                      >
-                        {HOUR_MARKS.slice(0, -1).map((h) => (
-                          <div key={h} className="cal-hour-cell" style={{ height: ROW_HEIGHT }} />
-                        ))}
-
-                        {/* Private Class Merged Blocks (Gray) */}
-                        {dayPrivate.map((block) => (
-                          <div
-                            key={block.id}
-                            className="cal-block cal-block-private"
-                            style={{
-                              top: (block.start - START_HOUR) * ROW_HEIGHT + 2,
-                              height: (block.end - block.start) * ROW_HEIGHT - 4,
-                            }}
-                          >
-                            <strong>{block.title}</strong>
-                            <span>{block.timeLabel}</span>
-                          </div>
-                        ))}
-
-                        {/* Free Public Merged Blocks (Blue) */}
-                        {dayFree.map((block) => (
-                          <div
-                            key={block.id}
-                            className="cal-block cal-block-free"
-                            style={{
-                              top: (block.start - START_HOUR) * ROW_HEIGHT + 2,
-                              height: (block.end - block.start) * ROW_HEIGHT - 4,
-                            }}
-                          >
-                            <span>
-                              {formatHour(block.start)}–{formatHour(block.end)}
-                            </span>
-                            {!previewPublic && isEditingSchedule && (
-                              <button
-                                type="button"
-                                className="cal-block-del"
-                                aria-label="Xóa khung giờ rảnh"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  removeFreeBlock(block.id);
-                                }}
-                              >
-                                ×
-                              </button>
-                            )}
-                          </div>
-                        ))}
-
-                        {/* Live Drag Preview Block */}
-                        {activeDrag && (
-                          <div
-                            className="cal-block cal-block-dragging"
-                            style={{
-                              top: (Math.min(activeDrag.anchor, activeDrag.current) - START_HOUR) * ROW_HEIGHT + 2,
-                              height: Math.max(
-                                18,
-                                Math.abs(activeDrag.current - activeDrag.anchor) * ROW_HEIGHT - 4
-                              ),
-                            }}
-                          >
-                            <span>
-                              {formatHour(Math.min(activeDrag.anchor, activeDrag.current))}–
-                              {formatHour(Math.max(activeDrag.anchor, activeDrag.current))}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <span className="muted" style={{ fontSize: '0.8rem' }}>
-                Xanh: có thể giao nhận · Xám: có lịch học · Trắng: chưa chọn
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 className="btn btn-outline-blue"
@@ -690,7 +510,9 @@ export default function Profile() {
                 type="button"
                 className="btn btn-outline-blue"
                 onClick={() => {
-                  setFreeBlocks(INITIAL_FREE_BLOCKS);
+                  const reset = { isSynced: false, freeBlocks: [] };
+                  setSchedule(reset);
+                  saveMySchedule(reset);
                   setExtraSlots(INITIAL_EXTRA_SLOTS);
                   setScheduleSaved(true);
                 }}
@@ -700,7 +522,10 @@ export default function Profile() {
               <button
                 type="button"
                 className="btn btn-blue"
-                onClick={() => setScheduleSaved(true)}
+                onClick={() => {
+                  saveMySchedule(schedule);
+                  setScheduleSaved(true);
+                }}
               >
                 Lưu thay đổi
               </button>

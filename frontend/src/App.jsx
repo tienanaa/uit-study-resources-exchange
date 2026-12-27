@@ -4,12 +4,14 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import ChatWidget from './components/ChatWidget';
+import { GlobalAuthPrompt } from './components/LoginPromptModal';
 import LandingPage from './pages/LandingPage';
 import Home from './pages/Home';
 import ProductDetail from './pages/ProductDetail';
 import MyProducts from './pages/MyProducts';
 import Messages from './pages/Messages';
 import Profile from './pages/Profile';
+import Notifications from './pages/Notifications';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Guide from './pages/Guide';
@@ -51,8 +53,16 @@ function AppLayout() {
               <Route
                 path="/profile"
                 element={
-                  <ProtectedRoute featureName="Hồ sơ cá nhân & Lịch rảnh">
+                  <ProtectedRoute featureName="xem hồ sơ cá nhân & lịch rảnh">
                     <Profile />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute featureName="xem thông báo của bạn">
+                    <Notifications />
                   </ProtectedRoute>
                 }
               />
@@ -66,6 +76,7 @@ function AppLayout() {
       </main>
       <Footer />
       {pathname !== '/messages' && <ChatWidget />}
+      <GlobalAuthPrompt />
     </div>
   );
 }

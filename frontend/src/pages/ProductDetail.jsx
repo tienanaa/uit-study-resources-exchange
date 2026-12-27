@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { ScheduleModal } from '../components/ScheduleBoard';
+import { formatBlocksSummary } from '../components/scheduleUtils';
 import { fetchListingById } from '../services/api';
 
 const INITIAL_QUESTIONS = [
@@ -33,11 +35,12 @@ const INITIAL_QUESTIONS = [
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isLoggedIn, user } = useAuth();
+  const { isLoggedIn, user, openAuthPrompt } = useAuth();
   const [item, setItem] = useState(null);
   const [photoTab, setPhotoTab] = useState('Bìa trước');
   const [questions, setQuestions] = useState(INITIAL_QUESTIONS);
   const [newQuestion, setNewQuestion] = useState('');
+  const [showSellerSchedule, setShowSellerSchedule] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -52,7 +55,10 @@ export default function ProductDetail() {
   function handleAsk(event) {
     event.preventDefault();
     if (!isLoggedIn) {
-      navigate(`/login?redirect=${encodeURIComponent(`/products/${id}`)}`);
+      openAuthPrompt(
+        `/products/${id}`,
+        'Vui lòng đăng nhập tài khoản Studex UIT để đặt câu hỏi dưới bài đăng.'
+      );
       return;
     }
     const text = newQuestion.trim();
@@ -170,9 +176,23 @@ export default function ProductDetail() {
             Môn học: <strong>{item.course_code || 'SS008'}</strong> · {item.category_name || 'Sách giáo trình'}
           </p>
 
-          <Link to="/messages" className="btn btn-blue" style={{ width: '100%', minHeight: 44 }}>
+          <button
+            type="button"
+            className="btn btn-blue"
+            style={{ width: '100%', minHeight: 44 }}
+            onClick={() => {
+              if (!isLoggedIn) {
+                openAuthPrompt(
+                  '/messages',
+                  'Vui lòng đăng nhập tài khoản Studex UIT để liên hệ người bán và hẹn nhận sách.'
+                );
+                return;
+              }
+              navigate('/messages');
+            }}
+          >
             {isExchange ? 'Liên hệ mua / trao đổi' : 'Liên hệ người bán'}
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -243,35 +263,48 @@ export default function ProductDetail() {
           <div className="card form-grid" style={{ gap: '0.75rem' }}>
             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
               <span className="avatar-circle" style={{ width: 42, height: 42 }}>
-                MA
+                {item.seller?.initials || 'MA'}
               </span>
               <div>
                 <strong>{item.seller?.full_name || 'Minh Anh'}</strong>
                 <div className="muted" style={{ fontSize: '0.78rem' }}>
-                  Sinh viên UIT
+                  Sinh viên UIT · {item.seller?.major || 'Hệ thống Thông tin'}
                 </div>
               </div>
             </div>
             <div style={{ fontSize: '0.86rem' }}>
               ★ <strong>{item.seller?.avg_rating ?? '4,8'}/5</strong> · {item.seller?.review_count ?? 12} đánh giá
             </div>
-            <Link to="/profile" style={{ color: 'var(--color-blue)', fontSize: '0.84rem', fontWeight: 600 }}>
-              Xem quầy của người bán →
-            </Link>
             <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)', width: '100%' }} />
             <div>
               <strong style={{ fontSize: '0.9rem' }}>Lịch rảnh ở trường</strong>
-              <p className="muted" style={{ margin: '0.2rem 0 0.6rem', fontSize: '0.8rem' }}>
-                Xem các khung giờ có thể hẹn gặp tại UIT (BR-11).
+              <p className="muted" style={{ margin: '0.2rem 0 0.45rem', fontSize: '0.8rem' }}>
+                {formatBlocksSummary(item.seller?.public_free_blocks)}
               </p>
-              <Link to="/profile" className="btn btn-outline-blue" style={{ width: '100%' }}>
+              <button
+                type="button"
+                className="btn btn-outline-blue"
+                style={{ width: '100%' }}
+                onClick={() => setShowSellerSchedule(true)}
+              >
                 Xem lịch chi tiết
-              </Link>
+              </button>
             </div>
             <div className="muted" style={{ fontSize: '0.8rem' }}>
-              Điểm hẹn: <strong>Cổng UIT (ĐHQG-HCM)</strong>
+              Điểm hẹn: <strong>{item.seller?.meetup_location || 'Cổng UIT (ĐHQG-HCM)'}</strong>
             </div>
           </div>
+
+          {showSellerSchedule && (
+            <ScheduleModal
+              title={`Lịch rảnh của ${item.seller?.full_name || 'Người bán'}`}
+              subtitle="Các khung giờ màu xanh là thời gian người bán có mặt tại UIT để giao nhận sách."
+              freeBlocks={item.seller?.public_free_blocks || []}
+              meetupLocation={item.seller?.meetup_location || 'Cổng UIT (ĐHQG-HCM)'}
+              readOnly
+              onClose={() => setShowSellerSchedule(false)}
+            />
+          )}
 
           <div className="card form-grid" style={{ gap: '0.7rem' }}>
             <strong style={{ fontSize: '0.95rem' }}>Nhận sách thế nào?</strong>

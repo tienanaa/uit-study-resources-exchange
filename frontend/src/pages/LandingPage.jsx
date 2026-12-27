@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 
 const IMPACT_STATS = [
   { key: 'box', target: 1240, suffix: '+', label: 'Món đồ được tái sử dụng' },
@@ -119,6 +120,7 @@ function MarqueeBand({ items }) {
 }
 
 export default function LandingPage() {
+  const { isLoggedIn, openAuthPrompt } = useAuth();
   const statsRef = useRef(null);
   const [counts, setCounts] = useState(IMPACT_STATS.map(() => 0));
   const animatedRef = useRef(false);
@@ -197,7 +199,19 @@ export default function LandingPage() {
               <Link to="/products" className="btn btn-primary">
                 Khám phá sách →
               </Link>
-              <Link to="/my-products?tab=sell" className="btn btn-outline">
+              <Link
+                to="/my-products?tab=sell"
+                className="btn btn-outline"
+                onClick={(e) => {
+                  if (!isLoggedIn) {
+                    e.preventDefault();
+                    openAuthPrompt(
+                      '/my-products?tab=sell',
+                      'Vui lòng đăng nhập tài khoản Studex UIT để đăng bài bán hoặc lưu nhu cầu tìm sách của bạn.'
+                    );
+                  }
+                }}
+              >
                 Đăng bán
               </Link>
             </div>
@@ -410,7 +424,19 @@ export default function LandingPage() {
           <div>
             <h2>Chưa thấy sách bạn cần?</h2>
             <p>Lưu nhu cầu để nhận gợi ý khi có bài đăng phù hợp.</p>
-            <Link to="/my-products?tab=demands&action=create" className="btn landing-cta-btn">
+            <Link
+              to="/my-products?tab=demands&action=create"
+              className="btn landing-cta-btn"
+              onClick={(e) => {
+                if (!isLoggedIn) {
+                  e.preventDefault();
+                  openAuthPrompt(
+                    '/my-products?tab=demands&action=create',
+                    'Vui lòng đăng nhập tài khoản Studex UIT để đăng bài bán hoặc lưu nhu cầu tìm sách của bạn.'
+                  );
+                }
+              }}
+            >
               Nhờ tìm sách →
             </Link>
           </div>

@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Composer from '../components/Composer';
 import ProductCard from '../components/ProductCard';
+import { ScheduleModal } from '../components/ScheduleBoard';
+import { MatchedBooksOverlay } from '../components/AlertOverlays';
+import { formatBlocksSummary, loadMySchedule, saveMySchedule } from '../components/scheduleUtils';
 import { createDemand, SAMPLE_LISTINGS } from '../services/api';
 
 const STATUS_TABS = [
@@ -71,6 +74,9 @@ export default function MyProducts() {
   const [contactWindow, setContactWindow] = useState('Tối');
   const [demandNote, setDemandNote] = useState('');
   const [demandMsg, setDemandMsg] = useState('');
+  const [schedule, setSchedule] = useState(() => loadMySchedule());
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showMatchedOverlay, setShowMatchedOverlay] = useState(false);
 
   function selectTab(nextTab) {
     if (nextTab === 'demands') setSearchParams({ tab: 'demands' });
@@ -113,6 +119,7 @@ export default function MyProducts() {
     setMyDemands((prev) => [newDemand, ...prev]);
     setDemandNote('');
     setDemandMsg('Đã lưu nhu cầu mua thành công!');
+    setShowMatchedOverlay(true);
     setSearchParams({ tab: 'demands' });
   }
 
@@ -358,14 +365,39 @@ export default function MyProducts() {
                   <span className="step-num-pill">4</span> Lịch nhận sách <span className="muted">(tùy chọn)</span>
                 </h3>
                 <div>
-                  <Link to="/profile" className="btn btn-outline" style={{ marginBottom: '0.45rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline-blue"
+                    style={{ marginBottom: '0.45rem' }}
+                    onClick={() => setShowScheduleModal(true)}
+                  >
                     Xem và chỉnh sửa lịch
-                  </Link>
+                  </button>
                   <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-blue)' }}>
-                    Thứ 2 · 11:30–13:00 | Thứ 6 · 17:00–18:00
+                    {formatBlocksSummary(schedule.freeBlocks)}
                   </div>
                 </div>
               </div>
+
+              {showScheduleModal && (
+                <ScheduleModal
+                  title="Chọn lịch nhận sách tại UIT"
+                  subtitle="Đồng bộ lịch học và kéo chọn các khung giờ bạn tiện nhận sách."
+                  isSynced={schedule.isSynced}
+                  onToggleSync={() =>
+                    setSchedule((prev) => ({ ...prev, isSynced: !prev.isSynced }))
+                  }
+                  freeBlocks={schedule.freeBlocks}
+                  onChangeFreeBlocks={(nextBlocks) =>
+                    setSchedule((prev) => ({ ...prev, freeBlocks: nextBlocks }))
+                  }
+                  onClose={() => setShowScheduleModal(false)}
+                  onSave={() => {
+                    saveMySchedule(schedule);
+                    setShowScheduleModal(false);
+                  }}
+                />
+              )}
 
               <div className="card form-grid">
                 <h3 className="step-heading">
@@ -480,6 +512,15 @@ export default function MyProducts() {
             </div>
           </div>
         ))}
+
+      {showMatchedOverlay && (
+        <MatchedBooksOverlay
+          count={4}
+          courseLabel={`${courseCode || 'SS007'} · Triết học Mác – Lênin`}
+          bestScore={95}
+          onClose={() => setShowMatchedOverlay(false)}
+        />
+      )}
     </section>
   );
 }
